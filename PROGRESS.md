@@ -1,7 +1,7 @@
 # Project Progress — Gadolinia Shadowing in a 17×17 PWR
 
 **Repository:** `nf-niloy/gadolinia-shadowing-pwr`  
-**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** — ready to proceed to Stage 2.
+**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset Prep & Smoke Test **COMPLETE (READY FOR MANUAL CHUNK RUNS)**.
 
 ---
 
@@ -79,4 +79,20 @@ Reference assembly: 2D reflective VERA-style 17×17 PWR lattice (`pin_pitch = 1.
 - `scripts/run_stage1.py` — Resume-safe Stage 1 OpenMC runner (HFP 900 K / 600 K, ENDF/B-VIII.0)
 - `scripts/analyze_stage1.py` — 12-pin fit, 24-pin evaluation, guide-tube residual diagnostic, and 6 Go/No-Go checks
 - `results/stage1_analysis.json` — Lightweight Stage 1 summary metrics and 48-pin residuals (`15.6 KB`)
+- `scripts/generate_manifest.py` — Deterministic Stage 2 manifest generator (D4-symmetry deduplicated, seed-locked)
+- `scripts/run_stage2.py` — Batch-safe Stage 2 OpenMC runner (`--block`, `--start`, `--end`, `--mode smoke|full`, atomic JSON checkpoints + `[SKIP]`)
+- `scripts/dataset_status.py` — Lightweight completion & ETA tracker per block, subblock, and chunk
+- `results/dataset_manifest.json` — Seed-locked Stage 2 manifest (`361` entries / `360` new runs; `sha256=f3ad52ccb495bf29`)
 - `.gitignore` — Excludes `*.h5`, `summary.h5`, `*.tar.xz`, `*.xml`, `*.log`, `__pycache__/`, `.venv/`, and `docs/*.pdf`
+
+---
+
+## 5. Stage 2 Dataset Design & Smoke Test (Ready for Manual Execution)
+
+- **Manifest (`master_seed = 20260420`, `manifest_sha256 = 24337761ae6e`):** **361 entries / 360 new OpenMC runs** (`6` new clean @ 4M active + `354` poisoned @ 2M active = **732M active histories**; **11.30 h** active @ 18k hist/s, **~13.22 h** total wall-clock est on 8 cores).
+  - **Block A (Nominal HFP: 4.5% U-235, 8 wt% $\text{Gd}_2\text{O}_3$, `0.71 g/cm³` $\text{H}_2\text{O}$, 0 ppm B):** `1` reused clean (`A0_clean_nominal` from Stage 1 `pilot_runs/clean.json`) + `200` Train/CV pool ($N \in \{1, 2, 4, 6, 8, 12\}$: 12 single probes, 24 pair-distance/GT-straddle/GT-matched probes, 164 multi-pin symmetric/clustered/random/GT-controlled, stratified 5-fold CV = 40/fold) + `36` Extrapolation Test A ($N \in \{16, 20, 24\}$) + `8` duplicate-seed noise-floor runs ($N \in \{1,2,4,8,12,16,20,24\}$) = **244 new runs** (~8.81 h wall).
+  - **Block B (Physics & OOD Condition / Absorber Sweep — Tests B & C):** 11 regimes (`Gd2O3` 2/4/12 wt%, soluble boron 600/1200 ppm, water density `0.45/0.65/0.76 g/cm³`, enrichment `3.0 wt%`, Test C `UO2 + 6 wt% Er2O3` at 900 K, Test C non-fissile `Al2O3 + 2 wt% B4C` at 600 K), each with 10 poisoned runs (5 cross-condition anchors + 5 condition-specific layouts) plus 6 new 4M clean runs where host lattice changes = **116 new runs** (~4.41 h wall).
+- **Stage 2 Verification (PASS):**
+  - Material/XML dry-run: **19 / 19** distinct condition & clean models exported cleanly on Colab (ENDF/B-VIII.0, 900 K / 600 K).
+  - 2-case 10k-history smoke test (`dataset/smoke_test/`): `A3_n12_rand_01_stage1_gd12` ($k_\infty = 1.25256$, $\sum a_i = 0.08221$, $f_{\text{epi}} = 13.67\%$) vs `B05_boron1200_n12_anchor_stage1` ($k_\infty = 1.16767$, $\sum a_i = 0.07112$, $f_{\text{epi}} = 14.85\%$) — perturbed shift $\Delta k_\infty = -8{,}490\text{ pcm}$, $\Delta \sum a_i = -13.5\%$, $\Delta f_{\text{epi}} = +1.18\text{ pp}$; resume-safe `[SKIP]` verified **2/2 in 0.0 s**.
+- **Manual Colab Execution Plan (Cells 8–13):** 6 resume-safe chunks of 52–64 runs (~1.95–2.46 h each) plus 1-line status check in Cell 7.
