@@ -1,0 +1,15 @@
+# OpenMC / HDF5 / XML / Archives
+*.h5
+summary.h5
+*.tar.xz
+*.xml
+
+# Logs
+*.log
+
+# Python / Virtual Environments
+__pycache__/
+.venv/
+
+# Reference PDFs (keep only our own work in git)
+docs/*.pdf
