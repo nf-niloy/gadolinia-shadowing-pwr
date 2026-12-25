@@ -24,4 +24,6 @@ docs/*.pdf
 *.synctex.gz
 *.toc
 manuscript/*.pdf
+manuscript/figures/*.pdf
+manuscript_overleaf.zip
 manuscript/manuscript_overleaf.zip
