@@ -1,7 +1,7 @@
 # Project Progress — Gadolinia Shadowing in a 17×17 PWR
 
 **Repository:** `nf-niloy/gadolinia-shadowing-pwr`  
-**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset **COMPLETE (361/361)** | Stage 3A Physics Scaling **COMPLETE** | Stage 3B Physics vs Pure ML/GNN/GP vs Hybrid Benchmarks **COMPLETE**.
+**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset **COMPLETE (361/361)** | Stage 3A Physics Scaling **COMPLETE** | Stage 3B Benchmarks **COMPLETE** | Stage 3C Ablation & 10k Screening **COMPLETE** | Novelty Audit **COMPLETE** | Manuscript Phase 1 Scaffold **COMPLETE**.
 
 ---
 
@@ -252,3 +252,14 @@ Screened 10,000 unique valid $N=16$ layouts respecting all 25 guide-tube exclusi
   - **Top-ranked (global min-shadowing — octant-symmetric $D_4$):** $\Delta k_\infty = \mathbf{20,233.5\text{ pcm}}$ ($k_\infty = 1.20545$, **`94.52%`** shadowing efficiency), **`16/16`** orthogonal GT-adjacent pins, **`0`** touching pairs, `3.15`-pitch mean NN spacing (all 25 of the Top-25 overall layouts are octant-symmetric $D_4$ with `0` touching/Moore pairs and `16/16` Moore GT adjacency).
   - **Worst-ranked (global max-shadowing — compact 4×4 corner cluster):** $\Delta k_\infty = \mathbf{7,432.2\text{ pcm}}$ ($k_\infty = 1.33347$, **`37.84%`** shadowing efficiency), `2/16` ortho GT pins, **`23`** touching pairs, `1.00`-pitch mean NN spacing.
 - **Stage 3C Figure on Drive (`/content/drive/MyDrive/gd_shadowing/figures/stage3c/`):** `fig1_ablation_and_screening.{svg,png}` (`3055×1563` 300-DPI PNG + vector SVG, visually verified).
+
+---
+
+## 9. Pre-Submission Novelty Audit & Manuscript Phase 1 Scaffold (COMPLETE)
+
+- **Novelty, Scoop & Literature Positioning Audit (`results/novelty_audit_report.md`):** 5-track search audit (cutoff December 2026) + independent Crossref/arXiv verification pass confirmed **zero exact scoops** across all 5 core claims and selected ***Annals of Nuclear Energy* (Elsevier)** as primary target journal.
+- **Manuscript Phase 1 (`manuscript/`):**
+  - `manuscript/scripts/generate_locked_metrics.py` & `manuscript/locked_metrics.md`: Programmatically generated single source-of-truth metric tables parsed directly from `results/stage3{a,b,c}_*.json` (zero manual transcription).
+  - `manuscript/references.bib`: 28 verified BibTeX entries (22 core references + 4 framing companions from `results/novelty_audit_report.md` + OpenMC `romano2015openmc` and ENDF/B-VIII.0 `brown2018endf`), 100% cited and syntax-validated.
+  - `manuscript/main.tex`: Complete `elsarticle` (`preprint,12pt,review` / `5p,twocolumn` toggleable) scaffold with Title, Abstract blueprint, 5 Elsevier Highlights ($\le 85$ characters each), Keywords, Sections 1–6 structured prose blueprints incorporating all 5 framing safeguards, all 7 pre-populated `booktabs` tables, and all 7 figure environments with draft captions.
+  - `manuscript/README.md`: Overleaf compilation guide and exact mapping of all 7 figures from Drive to `manuscript/figures/`.

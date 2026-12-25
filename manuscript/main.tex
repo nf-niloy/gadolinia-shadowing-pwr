@@ -1,0 +1,554 @@
+%% =============================================================================
+%% Annals of Nuclear Energy (Elsevier) Manuscript — Phase 1 Scaffold
+%% Status: Metrics locked, verified bibliography, pre-populated booktabs tables,
+%%         figure placeholders/captions, and structured prose blueprints.
+%% Toggle between submission review mode and final two-column journal preview:
+%% =============================================================================
+\documentclass[preprint,12pt,review]{elsarticle}
+%% \documentclass[final,5p,times,twocolumn]{elsarticle}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{threeparttable}
+\usepackage[hidelinks]{hyperref}
+%% Uncomment for submission line numbers:
+%% \usepackage{lineno}
+
+\journal{Annals of Nuclear Energy}
+
+\begin{document}
+
+\begin{frontmatter}
+
+%% -----------------------------------------------------------------------------
+%% Title, Authors, and Affiliations
+%% -----------------------------------------------------------------------------
+\title{Two-Group Green's Function Kernel and Local Residual Machine Learning for Burnable Absorber Mutual Shadowing in a 17$\times$17 PWR Assembly}
+
+\author[kuet]{Nafiz Fuad Niloy\corref{cor1}}
+\ead{niloy@stud.kuet.ac.bd}
+\cortext[cor1]{Corresponding author. (Update email address and co-author slots prior to submission.)}
+
+%% Placeholder for supervisor / co-author(s) if applicable:
+%% \author[kuet]{Co-Author Name}
+
+\affiliation[kuet]{%
+  organization={Department of Energy Science and Engineering, Khulna University of Engineering \& Technology (KUET)},
+  city={Khulna},
+  postcode={9203},
+  country={Bangladesh}
+}
+
+%% -----------------------------------------------------------------------------
+%% Abstract Skeleton (<= 250 words target in Phase 2 prose drafting)
+%% -----------------------------------------------------------------------------
+\begin{abstract}
+%% [BLUEPRINT — TARGET <= 250 WORDS IN PHASE 2]
+\begin{itemize}
+  \item \textbf{Problem:} Mutual neutron shadowing among burnable absorber (BA) pins in 17$\times$17 pressurized water reactor (PWR) assemblies creates nonlinear reactivity swings exceeding $12{,}000$~pcm, making exhaustive Monte Carlo design screening computationally expensive while pure machine learning (ML) surrogates fail under pin-count, cluster, and absorber-material shifts.
+  \item \textbf{Dataset \& Noise Floor:} We construct a 361-run, 12-regime OpenMC ENDF/B-VIII.0 benchmark (732M active histories; $\text{Gd}_2\text{O}_3$, soluble boron, moderator density, $^{235}\text{U}$ enrichment, $\text{Er}_2\text{O}_3$, and non-fissile $\text{Al}_2\text{O}_3$--$\text{B}_4\text{C}$) and establish a duplicate-seed \emph{real} pin-level Monte Carlo noise floor of 1.16\% RMS (1.17$\times$ apparent uncertainty; 42.8~pcm $k_\infty$).
+  \item \textbf{Analytical Physics Kernel \& Scaling:} A closed-form two-parameter two-group diffusion Green's function model, $\mathbf{a}=(\mathbf{I}+\lambda\mathbf{S}\mathbf{H})^{-1}\mathbf{s}$, built from unfitted clean-lattice constants extrapolates zero-refit from $N\le 12$ to $N\in\{16,20,24\}$ at 2.18\% pin RMS (2.89\% clustered vs.\ 74.99\% independent). Across all 11 fissile-absorber regimes, coupling obeys an affine epithermal scaling $\lambda = 0.290 + 0.600(1-f_{\text{epi}})^2$ ($R^2 = 0.875$), whereas non-fissile $\text{B}_4\text{C}$ breaks this scaling ($\lambda = 0.437$, $-903$~pcm) via local fission-source removal.
+  \item \textbf{Local Hybrid Residual \& Transfer:} Pairing the kernel with strictly local dimensionless residual features yields Hybrid-GBDT (1.62\% CV, 1.96\% Test~A, 2.53\% clustered), outperforming pure GBDT/MLP/GNN/GP (6.62\%--9.67\%) and a residual GNN (2.37\%, 3.34\% clustered) under degree shift, beating 200-run pure ML at $n=1$ layout, and transferring 1-shot with 100\%-frozen residual weights across all 11 OOD regimes at 2.00\% RMS (1.94\% on $\text{Er}_2\text{O}_3$/$\text{B}_4\text{C}$).
+  \item \textbf{Fast Screening:} The hybrid surrogate ranks unseen Test~A layouts with Spearman $\rho = 0.9995$ (0.0~pcm Top-1 regret) and screens 10,000 $N=16$ layouts (including all 2,628 $D_4$-symmetric designs) in 1.26~s ($1.24\times 10^6\times$ faster than OpenMC).
+\end{itemize}
+\end{abstract}
+
+%% -----------------------------------------------------------------------------
+%% Research Highlights (Elsevier rule: 3--5 bullets, <= 85 characters each)
+%% -----------------------------------------------------------------------------
+\begin{highlights}
+\item 2-parameter 2G Green's kernel predicts 16-24 pin PWR Gd shadowing at 2.18\% RMS.
+\item Affine epithermal law fits fissile Gd/Er absorbers but fails for non-fissile B4C.
+\item Local residual GBDT (1.96\%) outperforms residual GNN and pure ML on N=16-24 pins.
+\item Frozen residual model transfers 1-shot across 11 OOD regimes (Er2O3, B4C) at 2.00\%.
+\item Hybrid surrogate screens 10,000 N=16 layouts in 1.26 s (1.24e6x faster than OpenMC).
+\end{highlights}
+
+%% -----------------------------------------------------------------------------
+%% Keywords
+%% -----------------------------------------------------------------------------
+\begin{keyword}
+Burnable absorber shadowing \sep Two-group Green's function \sep Hybrid physics--machine learning \sep Pressurized water reactor \sep OpenMC \sep Out-of-distribution generalization
+\end{keyword}
+
+\end{frontmatter}
+
+%% \linenumbers
+
+%% =============================================================================
+%% SECTION 1: INTRODUCTION
+%% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item \textbf{Physical \& Engineering Context:} Role of integral burnable absorbers ($\text{Gd}_2\text{O}_3$, $\text{Er}_2\text{O}_3$) and discrete poisons ($\text{B}_4\text{C}$) in controlling excess reactivity and peaking in 17$\times$17 PWR assemblies \cite{evans2022,galahom2016,franceschini2009,louis2021,pan2026}. Mutual neutron shadowing between absorber pins produces massive layout-dependent reactivity swings ($>7{,}400$~pcm at $N=24$; $>12{,}800$~pcm across $N=16$ layouts), making lattice placement optimization combinatorial \cite{bae2024,radaideh2021}.
+  \item \textbf{Analytical Shadowing Lineage (Safeguard 1):} Credit classical heterogeneous source--sink interaction theory initiated by Feinberg \cite{feinberg1955} and Galanin \cite{galanin1960}, extended to two-group stochastic/noise frameworks by Analytis \cite{analytis1981} and P{\'a}zsit \cite{pazsit1988}, and Green's function nodal methods \cite{lawrence1980}. Contrast classical microscopic per-rod boundary constants with our macroscopic homogenized clean-lattice two-group kernel requiring only two global scalars $(s_0,\lambda)$.
+  \item \textbf{Data-Driven PWR Surrogates \& OOD Vulnerability:} Review CNN, MLP, GNN, and RL-based PWR lattice surrogates \cite{shriver2021,furlong2023,furlong2024,radaideh2021} and recent generative Gd-loading frameworks (\emph{ReactorFold} \cite{lee2026reactorfold}). Highlight persistent gaps: elevated error at gadolinia pins \cite{shriver2021}, lack of systematic discriminative $N$-count/cluster extrapolation benchmarks, absence of sample-efficiency curves down to $n=1$, and lack of cross-material absorber transfer ($\text{Gd}_2\text{O}_3 \to \text{Er}_2\text{O}_3, \text{B}_4\text{C}$).
+  \item \textbf{Hybrid Physics + ML Context (Safeguard 2 — Explicit Concession):} Explicitly acknowledge that coupling low-fidelity diffusion/nodal solvers with ML residual error correction against Monte Carlo is an established paradigm in reactor physics \cite{oktavian2023,akbari2026,berry2027} and $\Delta$-machine learning \cite{ramakrishnan2015}. State sharply what differentiates the present work:
+  \begin{enumerate}
+    \item Replacing a numerical diffusion solver with a closed-form two-parameter two-group Green's function kernel ($0.013$~ms/layout) built from unfitted clean-lattice constants, achieving zero-refit $N\le 12 \to 16\text{--}24$ extrapolation at 2.18\% pin RMS.
+    \item Discovering an affine epithermal coupling scaling $\lambda(f_{\text{epi}})$ across 11 fissile-absorber regimes ($R^2 = 0.875$) and isolating local fission-source removal as the mechanism behind its sharp breakdown for non-fissile $\text{Al}_2\text{O}_3$--$\text{B}_4\text{C}$.
+    \item Proving \emph{residual locality}: once the analytical kernel resolves global $N$-body coupling, a strictly local dimensionless residual GBDT (1.96\% Test~A, 2.53\% clustered) outperforms a sum-aggregated residual GNN (2.37\%, 3.34\% clustered) suffering graph degree-shift \cite{yehudai2021,corso2020}, and transfers 1-shot with 100\%-frozen ML weights across all 11 OOD regimes (including $\text{Er}_2\text{O}_3$ and $\text{B}_4\text{C}$) at 2.00\% pin RMS.
+    \item Delivering a 361-run, 12-regime OpenMC ENDF/B-VIII.0 benchmark audited against a duplicate-seed \emph{real} pin-level MC variance-inflation floor \cite{park2016,miao2016} (narrowed relative to single pin-cell apparent-$\sigma_{\text{MC}}$ GP studies \cite{molczan2026}) and demonstrating $1.24\times 10^6\times$ screening of 10,000 $N=16$ layouts.
+  \end{enumerate}
+\end{itemize}
+
+%% =============================================================================
+%% SECTION 2: TWO-GROUP N-BODY SHADOWING THEORY
+%% =============================================================================
+\section{Two-Group $N$-Body Shadowing Theory}
+\label{sec:theory}
+
+\subsection{Clean-lattice two-group diffusion system and fixed-source normalization}
+\label{sec:theory_clean}
+%% [PROSE BLUEPRINT — PHASE 2: Adapt directly from docs/derivation.md Section 1]
+\begin{itemize}
+  \item 2D reflective square PWR assembly $\Omega = [0, L]^2$ ($L = 21.50$~cm, area $A = L^2$), Neumann boundary conditions $\mathbf{n}\cdot\nabla\phi_g = 0$ on $\partial\Omega$, thermal cutoff $E_c = 0.625$~eV, retaining upscattering $\Sigma_{21}$ and $(n,2n)$-reduced $\Sigma_{a1}$.
+  \item Clean homogeneous two-group infinite multiplication factor and fixed-source normalization ($\int_\Omega k_0^{-1}(\nu\Sigma_{f1}\phi_1^{(0)} + \nu\Sigma_{f2}\phi_2^{(0)})\,d^2\mathbf{r} = 1$):
+\begin{equation}
+k_0 = \frac{\nu\Sigma_{f1}\Sigma_{r2} + \nu\Sigma_{f2}\Sigma_{12}}{\Delta_0}, \qquad \Delta_0 \equiv \Sigma_{r1}\Sigma_{r2} - \Sigma_{12}\Sigma_{21},
+\label{eq:k0_2g}
+\end{equation}
+  with integrated clean fluxes $\Phi_1^{(0)} = \Sigma_{r2}/\Delta_0$ and $\Phi_2^{(0)} = A\bar\phi_2 = \Sigma_{12}/\Delta_0$.
+\end{itemize}
+
+\subsection{Exact flat mode ($m=n=0$) and parameter-free reactivity worth $w_{2\text{G}}$}
+\label{sec:theory_flat}
+%% [PROSE BLUEPRINT — PHASE 2: Adapt from docs/derivation.md Section 2]
+\begin{itemize}
+  \item Introduce $N$ localized thermal sinks $-\sum_{j=1}^N a_j \delta(\mathbf{r}-\mathbf{r}_j)$ under clamped unit fission-source normalization.
+  \item Show why naive evaluation of the non-flat Green's function at $q=0, k=k_0$ diverges, whereas integrating over $\Omega$ yields the exact nonsingular flat-mode Green's constant $G_{00} = \Sigma_{r1}/\Delta_0$ and normalized flat-mode kernel $H_{ij}^{(0,0)} = \Sigma_{r1}/\Sigma_{12}$ (inverse resonance escape probability).
+  \item Derive exact, parameter-free linear reactivity-worth relation:
+\begin{equation}
+k_\infty = k_0 - w_{2\text{G}}\sum_{i=1}^N a_i, \qquad
+w_{2\text{G}} = \frac{\nu\Sigma_{f2}\Sigma_{r1} + \nu\Sigma_{f1}\Sigma_{21}}{\Delta_0}.
+\label{eq:kinf_worth}
+\end{equation}
+\end{itemize}
+
+\subsection{Cosine-mode Green's kernel, finite-disk regularization, and self-depression subtraction}
+\label{sec:theory_kernel}
+%% [PROSE BLUEPRINT — PHASE 2: Adapt from docs/derivation.md Section 3]
+\begin{itemize}
+  \item Orthonormal Neumann eigenfunctions $\psi_{mn}(x,y) = (\sqrt{\epsilon_m\epsilon_n}/L)\cos(m\pi x/L)\cos(n\pi y/L)$ with $q_{mn}^2 = (m\pi/L)^2 + (n\pi/L)^2$, linearized at $k=k_0$ to yield clean-lattice modal Green's function $G(q_{mn})$.
+  \item Full normalized shadowing kernel $H_{ij}$ combining the flat mode, non-flat cosine modes regularized by the circular fuel-pellet form factor $F(q) = 2J_1(qr_f)/(qr_f)$ ($G(q)F^2(q)\sim q^{-5}$ convergence), and subtraction of the free-space self-depression $c_{\text{self}} = (2\pi\bar\phi_2)^{-1}\int_0^\infty G(q)F^2(q)q\,dq$:
+\begin{equation}
+H_{ij} = \frac{1}{\bar\phi_2}\left[
+G_{00}\psi_{00}(\mathbf{r}_i)\psi_{00}(\mathbf{r}_j)
++ \sum_{(m,n)\ne(0,0)} G(q_{mn})F^2(q_{mn})\psi_{mn}(\mathbf{r}_i)\psi_{mn}(\mathbf{r}_j)
+\right] - c_{\text{self}}\delta_{ij}.
+\label{eq:H_kernel}
+\end{equation}
+  \item Emphasize that subtracting $c_{\text{self}}$ preserves real reflective-boundary image shadowing (critical at assembly edges/corners) and prove diagonal-shift invariance of $\lambda$ under uniform clean pin powers.
+\end{itemize}
+
+\subsection{Coupled linear shadowing closure and epithermal coupling factor $\lambda$}
+\label{sec:theory_closure}
+%% [PROSE BLUEPRINT — PHASE 2: Adapt from docs/derivation.md Section 4 + Safeguard 1]
+\begin{itemize}
+  \item Self-consistent $N\times N$ linear shadowing closure with lone-pin strength $s_i = s_0 p_i$ (using unfitted clean-lattice pin power $p_i$, $\langle p\rangle=1$) and coupling scalar $\lambda$:
+\begin{equation}
+\left(\mathbf{I} + \lambda\mathbf{S}\mathbf{H}\right)\mathbf{a} = \mathbf{s}, \qquad \mathbf{S} = \mathrm{diag}(\mathbf{s}).
+\label{eq:closure}
+\end{equation}
+  \item \textbf{Feinberg--Galanin Lineage (Safeguard 1):} Explicitly credit the discrete source--sink resolvent structure to Feinberg \cite{feinberg1955}, Galanin \cite{galanin1960}, Analytis \cite{analytis1981}, and P{\'a}zsit \cite{pazsit1988}, contrasting their per-rod microscopic logarithmic boundary parameters with our unfitted homogenized clean-lattice 2G constants, finite-disk form factor, free-space subtraction, and two global fitted scalars $(s_0, \lambda)$.
+  \item Physical motivation for epithermal coupling reduction: only the thermal fraction $(1 - f_{\text{epi}})$ acts as a thermal sink and responds linearly to depressed thermal flux, suggesting a leading quadratic dependence on $(1 - f_{\text{epi}})^2$ tested empirically across 12 regimes in Section~\ref{sec:res_scaling}.
+\end{itemize}
+
+%% =============================================================================
+%% SECTION 3: COMPUTATIONAL METHODOLOGY AND BENCHMARK DATASET
+%% =============================================================================
+\section{Computational Methodology and Benchmark Dataset}
+\label{sec:methods}
+
+\subsection{Reference 17$\times$17 PWR assembly and OpenMC transport model}
+\label{sec:methods_openmc}
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item 2D reflective VERA-style 17$\times$17 PWR assembly \cite{albugami2023}: pin pitch $1.26$~cm, assembly pitch $21.50$~cm, 25 water-filled Zircaloy-4 guide/instrument tubes, 264 fuel pin sites.
+  \item Nominal HFP state: 4.5~wt\% $^{235}\text{U}$ $\text{UO}_2$ fuel and 8~wt\% natural $\text{Gd}_2\text{O}_3$--$\text{UO}_2$ absorber pins at 900~K; borated/unborated $\text{H}_2\text{O}$ moderator at 600~K ($0.71$~g/cm$^3$, $S(\alpha,\beta)$ thermal scattering \texttt{c\_H\_in\_H2O}), helium gap, Zircaloy-4 cladding/guide tubes.
+  \item Continuous-energy Monte Carlo transport with OpenMC 0.16.0 \cite{romano2015openmc} and ENDF/B-VIII.0 \cite{brown2018endf}: 4M active histories for clean lattices (7 runs), 2M active histories for poisoned layouts (354 runs), totaling 732M active histories (15.895~h total wall time; 16,888~hist/s median; 156~s/run reference on 8-core CPU). Two-group constants tallied with $E_c = 0.625$~eV and $(n,2n)$ absorption reduction.
+\end{itemize}
+
+\subsection{Twelve-regime dataset design and duplicate-seed real variance audit}
+\label{sec:methods_dataset}
+%% [PROSE BLUEPRINT — PHASE 2 + Safeguard 4]
+\begin{itemize}
+  \item Seed-locked, $D_4$-deduplicated manifest (361 verified runs, 3,496 absorber pins, 0 audit errors/warnings):
+    \begin{itemize}
+      \item \textbf{Block A (Nominal HFP):} 1 clean (\texttt{A0}), 200 \texttt{train\_cv} ($N\in\{1,2,4,6,8,12\}$, stratified 5-fold CV, 40 runs/fold), 36 zero-refit extrapolation \texttt{test\_extrap\_A} ($N\in\{16,20,24\}$ balanced across symmetric, random, and clustered families), and 8 duplicate-seed \texttt{A5\_noise\_dups} pairs ($N\in\{1,2,4,8,12,16,20,24\}$, 87 paired pins).
+      \item \textbf{Block B (Tests B \& C, 11 OOD regimes, 10 runs each + 6 new clean runs):} Test~B covers Gd loading (2, 4, 12~wt\%), soluble boron (600, 1200~ppm), moderator density (0.45, 0.65, 0.76~g/cm$^3$), and $^{235}\text{U}$ enrichment (3.0~wt\%); Test~C swaps absorber material to fissile $\text{UO}_2 + 6$~wt\% $\text{Er}_2\text{O}_3$ (900~K) and non-fissile $\text{Al}_2\text{O}_3 + 2$~wt\% $\text{B}_4\text{C}$ (600~K).
+    \end{itemize}
+  \item \textbf{Monte Carlo Real Variance Floor (Safeguard 4):} Cite Park et al.\ \cite{park2016} and Miao et al.\ \cite{miao2016} on inter-generation fission-source correlation inflating real variance above apparent OpenMC uncertainties. Explicitly differentiate our duplicate-seed \emph{real} pin-level variance-inflation audit at the 17$\times$17 assembly scale from single pin-cell apparent-$\sigma_{\text{MC}}$ GP evaluations \cite{molczan2026}.
+\end{itemize}
+
+\subsection{Benchmark surrogate families and strictly local hybrid residual formulation}
+\label{sec:methods_models}
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item Strict zero-leakage protocol: all hyperparameters, scalers, and ML weights trained exclusively on Block~A \texttt{train\_cv} ($N\le 12$, 3 seeds $[42,102,202]$); zero tuning on Test~A, Test~B, or Test~C.
+  \item Five model families: \textbf{M1} Pure Physics (2-param $(s_0,\lambda)$); \textbf{M2a/M2b} Pure Tabular GBDT and MLP on engineered pin/layout features; \textbf{M3} Pure Message-Passing GNN (MPNN) over absorber-pin graphs; \textbf{M4} Pure Gaussian Process (Mat\'ern-2.5); \textbf{M5a/M5b/M5c} Hybrid Physics + Residual ML (Ridge, GBDT, GNN) predicting relative physics residual $r_i = (a_i - a_{i,\text{phys}})/a_{i,\text{phys}}$.
+  \item \textbf{Strictly Local Dimensionless Hybrid Feature Set (16 features):} Guide-tube adjacency (5 features: orthogonal/diagonal flags, counts, nearest GT distance), local absorber crowding \& dimensionless shadowing depth $1 - a_{i,\text{phys}}/s_i$ (8 features), GT$\times$shadowing interactions (2 features), and normalized assembly-edge distance (1 feature).
+  \item \textbf{OOD Transfer Protocols:} (i) Zero-shot host-lattice transfer via clean $\bar\phi_2$-scaling ($s_0 = s_{0,\text{nom}}\bar\phi_2/\bar\phi_{2,\text{nom}}$) with optional affine $\lambda(f_{\text{epi}})$; (ii) 1-shot anchor recalibration fitting only $(s_0,\lambda)$ on a single 12-pin anchor per regime while keeping all Hybrid ML residual weights \textbf{100\% frozen} (versus optimal 1-shot scalar rescaling for Pure ML baselines).
+\end{itemize}
+
+\subsection{Residual ablation, ranking fidelity, and 10,000-layout screening protocol}
+\label{sec:methods_ablation}
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item Progressive feature subsets (\textbf{A0} Pure Physics, \textbf{A1} GT-only 5f, \textbf{A2} Cluster/shadowing-only 8f, \textbf{A3} Full local 16f) evaluated on 5-fold CV, Test~A (All \& Clustered), and 1-shot All-11 OOD; \textbf{A4} 30-repeat permutation feature importance ($\Delta$ Pin RMS\%) by group and individual feature.
+  \item Test~A layout ranking fidelity: pooled (36 layouts) and fixed-$N$ ($N\in\{16,20,24\}$) Spearman $\rho$, Top-5 hit rate, and Top-1 regret ($W$ and $k_\infty$).
+  \item Fast $N=16$ screening pool (10,000 unique valid layouts respecting 25 guide tubes): exhaustive 2,628 octant-symmetric ($D_4$) designs plus 7,372 unconstrained layouts (5,372 random, 1,000 clustered, 1,000 dispersed). Vectorized solver verified to $0.00$ max absolute discrepancy vs.\ sequential evaluation.
+\end{itemize}
+
+%% =============================================================================
+%% SECTION 4: RESULTS AND DISCUSSION
+%% =============================================================================
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Two-group clean-lattice fidelity and true Monte Carlo noise floor}
+\label{sec:res_clean_noise}
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item All 7 clean-lattice two-group eigenvalues match OpenMC within $\pm 81$~pcm (range $-80.7$ to $+48.1$~pcm; Table~\ref{tab:clean_2g}), confirming exact $(n,2n)$-reduced 2G constant extraction across boron, moderator density, and enrichment perturbations.
+  \item Duplicate-seed audit (\texttt{A5\_noise\_dups}, 8 pairs, 87 pins) establishes a pooled single-run \emph{real} pin RMS noise floor of \textbf{1.160\%} versus OpenMC apparent \textbf{0.989\%} (\textbf{1.17$\times$} inter-batch correlation inflation, ranging from $0.697\%$ at $N=2$ to $1.453\%$ on clustered $N=16$), and a real single-run $k_\infty$ RMS of \textbf{42.8~pcm} (vs.\ 65.4~pcm reported, $|z_k|\le 1.30$).
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Clean-lattice two-group constants ($0.625$~eV cutoff, $(n,2n)$-reduced) extracted from the seven 4M-history OpenMC clean assembly runs.}
+\label{tab:clean_2g}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+Run ID & Condition & $k_{\infty,\text{MC}}$ & $\sigma_k$ (pcm) & $k_{\infty,2\text{G}}$ & $\Delta k$ (pcm) & $w_{2\text{G}}$ & $H_{00}$ & $D_1$ (cm) & $D_2$ (cm) & $L_1$ (cm) & $L_2$ (cm) \\
+\midrule
+\texttt{A0\_clean\_nominal} & Nominal HFP       & 1.40779 & 46.3 & 1.40710 & $-69.3$ & 1.7770 & 1.6306 & 1.1049 & 0.3602 & 6.407 & 1.863 \\
+\texttt{B04\_boron600\_clean} & 600 ppm B       & 1.34109 & 45.6 & 1.34028 & $-80.7$ & 1.6806 & 1.6430 & 1.1049 & 0.3611 & 6.408 & 1.820 \\
+\texttt{B05\_boron1200\_clean} & 1200 ppm B     & 1.28129 & 44.9 & 1.28078 & $-50.9$ & 1.5943 & 1.6539 & 1.1057 & 0.3611 & 6.412 & 1.779 \\
+\texttt{B06\_rho045\_clean} & $\text{H}_2\text{O}$ 0.45 & 1.31045 & 42.7 & 1.31093 & $+48.1$ & 1.8043 & 2.0287 & 1.3674 & 0.5271 & 8.489 & 2.337 \\
+\texttt{B07\_rho065\_clean} & $\text{H}_2\text{O}$ 0.65 & 1.39112 & 40.9 & 1.39132 & $+20.0$ & 1.7837 & 1.6914 & 1.1564 & 0.3886 & 6.788 & 1.947 \\
+\texttt{B08\_rho076\_clean} & $\text{H}_2\text{O}$ 0.76 & 1.41953 & 50.3 & 1.41984 & $+31.5$ & 1.7714 & 1.5868 & 1.0658 & 0.3395 & 6.125 & 1.798 \\
+\texttt{B09\_enr3pct\_clean} & 3.0 wt\% $^{235}\text{U}$ & 1.33357 & 52.0 & 1.33324 & $-33.7$ & 1.6737 & 1.5413 & 1.1040 & 0.3622 & 6.435 & 2.132 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Twelve-regime shadowing fits, affine $\lambda(f_{\text{epi}})$ scaling, and non-fissile $\text{B}_4\text{C}$ breakdown}
+\label{sec:res_scaling}
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item Across all 12 physics regimes (Table~\ref{tab:regimes_12}), the 2-parameter kernel fits per-pin absorption to \textbf{1.48\%--2.22\%} RMS (vs.\ 4.01\%--12.72\% for unfitted $\lambda=1$ [1.91$\times$--8.61$\times$ improvement] and 11.73\%--32.75\% independent).
+  \item \textbf{Epithermal Coupling Law (Fig.~\ref{fig:lambda_scaling}):} Naive through-origin scaling $\lambda = c(1-f_{\text{epi}})^2$ achieves only $R^2 = 0.658$ (10 Gd regimes) and $R^2 = 0.474$ (11 fissile regimes). Allowing an affine intercept yields $\lambda = 0.2902 + 0.6002(1-f_{\text{epi}})^2$ ($R^2 = \mathbf{0.8752}$, RMSE $= 0.0198$) across all 11 fissile regimes (10 Gd + $\text{Er}_2\text{O}_3$: $R^2 = 0.8671$ on Gd alone), reflecting residual epithermal/resonance self-coupling and gray-absorber $^{167}\text{Er}$ behavior near 0.625~eV.
+  \item \textbf{Non-Fissile $\text{B}_4\text{C}$ Discovery (\texttt{B11}):} Replacing fissile $\text{UO}_2$ with non-fissile $\text{Al}_2\text{O}_3$--2~wt\%~$\text{B}_4\text{C}$ breaks the fissile affine law sharply ($\lambda_{\text{fit}} = 0.4369$, $-0.152$ below origin prediction; unfitted-$w_{2\text{G}}$ $k_\infty$ bias $-903.4$~pcm, RMS $1{,}085.0$~pcm), while per-pin shadowing itself still fits to 1.48\% RMS (8.61$\times$ better than $\lambda=1$). Physical mechanism: concurrent local fission-source removal suppresses fast-flux regeneration around clustered $\text{B}_4\text{C}$ pins and adds direct fission-loss worth beyond pure thermal absorption.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Two-parameter shadowing kernel fits $(s_0, \lambda_{\text{fit}})$, per-pin absorption RMS errors (vs.\ $\lambda=1$ and independent-pin baselines), and unfitted-$w_{2\text{G}}$ assembly $k_\infty$ errors across all 12 PWR regimes.}
+\label{tab:regimes_12}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+Regime & Runs & $f_{\text{epi}}$ & $(1-f_{\text{epi}})^2$ & $s_0$ & $\lambda_{\text{fit}}$ & Fit (\%) & $\lambda{=}1$ (\%) & Indep (\%) & vs.\ $\lambda{=}1$ & $k_\infty$ RMS (pcm) & $k_\infty$ Bias (pcm) \\
+\midrule
+Nominal HFP (8\% Gd)          & 200 & 0.1494 & 0.7236 & 0.007250 & 0.7097 & 1.91 &  8.11 & 28.34 & 4.25$\times$ &   98.2 &  $-47.7$ \\
+B01: 2 wt\% $\text{Gd}_2\text{O}_3$  &  10 & 0.0617 & 0.8803 & 0.005509 & 0.8369 & 2.10 &  4.01 & 20.06 & 1.91$\times$ &  133.9 &  $+73.8$ \\
+B02: 4 wt\% $\text{Gd}_2\text{O}_3$  &  10 & 0.0994 & 0.8111 & 0.006314 & 0.7554 & 1.85 &  6.68 & 26.14 & 3.60$\times$ &  108.5 &  $+76.5$ \\
+B03: 12 wt\% $\text{Gd}_2\text{O}_3$ &  10 & 0.1934 & 0.6506 & 0.007804 & 0.6701 & 1.78 & 10.02 & 25.00 & 5.62$\times$ &  303.4 & $-217.0$ \\
+B04: 600 ppm B                &  10 & 0.1611 & 0.7037 & 0.006855 & 0.6979 & 1.68 &  8.30 & 22.58 & 4.94$\times$ &  113.8 &  $+68.0$ \\
+B05: 1200 ppm B               &  10 & 0.1668 & 0.6941 & 0.006579 & 0.7218 & 1.89 &  7.66 & 23.96 & 4.06$\times$ &  258.7 & $+240.4$ \\
+B06: $\text{H}_2\text{O}$ 0.45 g/cm$^3$ & 10 & 0.2197 & 0.6089 & 0.006689 & 0.6535 & 1.84 &  8.88 & 19.05 & 4.82$\times$ &  364.8 & $-299.8$ \\
+B07: $\text{H}_2\text{O}$ 0.65 g/cm$^3$ & 10 & 0.1627 & 0.7011 & 0.007153 & 0.6919 & 1.64 &  7.52 & 19.23 & 4.58$\times$ &  191.9 & $-135.0$ \\
+B08: $\text{H}_2\text{O}$ 0.76 g/cm$^3$ & 10 & 0.1465 & 0.7284 & 0.007275 & 0.7146 & 1.94 &  8.59 & 26.98 & 4.42$\times$ &   92.6 &  $-39.6$ \\
+B09: 3.0 wt\% $^{235}\text{U}$ & 10 & 0.1309 & 0.7553 & 0.009576 & 0.7863 & 2.22 &  7.54 & 32.75 & 3.39$\times$ &  140.9 &  $+11.4$ \\
+B10: 6 wt\% $\text{Er}_2\text{O}_3$  &  10 & 0.2640 & 0.5417 & 0.002619 & 0.6350 & 1.71 &  5.76 & 12.32 & 3.37$\times$ &  224.4 & $-191.7$ \\
+B11: 2 wt\% $\text{B}_4\text{C}$ ($\text{Al}_2\text{O}_3$) & 10 & 0.2276 & 0.5966 & 0.005806 & 0.4369 & 1.48 & 12.72 & 11.73 & 8.61$\times$ & 1085.0 & $-903.4$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/stage3a_fig1_lambda_scaling.pdf}
+\caption{Fitted shadowing coupling parameter $\lambda_{\text{fit}}$ versus $(1 - f_{\text{epi}})^2$ across all 12 PWR regimes. All 11 fissile-absorber regimes ($\text{Gd}_2\text{O}_3$ variations, boron, moderator density, enrichment, and $\text{Er}_2\text{O}_3$) follow an affine trend $\lambda = 0.290 + 0.600(1-f_{\text{epi}})^2$ ($R^2 = 0.875$), whereas non-fissile $\text{Al}_2\text{O}_3$--$\text{B}_4\text{C}$ (\texttt{B11}) falls sharply below the trend ($\lambda = 0.437$) due to concurrent local fission-source removal.}
+\label{fig:lambda_scaling}
+\end{figure}
+
+\subsection{Pure-physics $N$-extrapolation and homogenized residual diagnostics}
+\label{sec:res_extrap_audit}
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item \textbf{Zero-Refit $N$-Extrapolation (Fig.~\ref{fig:physics_vs_N}):} Fitting $(s_0, \lambda)$ strictly on \texttt{train\_cv} ($N\le 12$: $s_0=0.007250$, $\lambda=0.70967$; nearly identical to full 236-run Block~A fit $s_0=0.007246$, $\lambda=0.71132$) extrapolates cleanly to Test~A ($N\in\{16,20,24\}$) at \textbf{2.18\%} overall (1.55\% symmetric, 1.86\% random, 2.89\% clustered vs.\ 17.54\% for $\lambda=1$ [6.08$\times$] and 74.99\% independent). By $N$: 2.04\% ($N=16$), 2.39\% ($N=20$), 2.08\% ($N=24$).
+  \item \textbf{Structured Residual Physics (Fig.~\ref{fig:residuals}):} Homogenized kernel residuals decompose cleanly into two physical mechanisms:
+    \begin{enumerate}
+      \item \emph{Guide-tube water moderation:} Block~A orthogonal GT ($-0.24\%$ bias, 1.86\% RMS) and diagonal GT ($-0.46\%$, 1.85\%) vs.\ non-GT ($+0.76\%$, 2.25\%; Test~A $+1.27\%$, 2.56\%) --- a systematic $\sim 1.0\text{--}1.6$~pp moderation bias swing mirrored across Block~B.
+      \item \emph{Local absorber crowding \& spectral hardening:} Block~A RMS rises monotonically with touching absorber neighbors (0: 1.49\% near MC floor $\to$ 1: 1.91\% $\to$ 2: 2.74\% $\to$ 3+: 3.24\%) and pin-level $f_{\text{epi,pin}}$ quartiles (Q1: 1.30\% $\to$ Q4: 2.90\%), with strong correlations $r(|e|, \text{shadow\_dep}) = +0.427$ and $r(|e|, f_{\text{epi,pin}}) = +0.386$.
+    \end{enumerate}
+  \item Directly motivates the strictly local dimensionless residual features tested in Sections~\ref{sec:res_benchmarks} and \ref{sec:res_ablation}.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/stage3a_fig2_blockA_physics_vs_N.pdf}
+\caption{Zero-refit pure-physics per-pin RMS error across absorber pin count $N = 1\dots 24$ (fitted strictly on $N\le 12$ \texttt{train\_cv}) compared against the $\lambda = 1$ kernel, independent-pin baseline, and the 1.16\% duplicate-seed real Monte Carlo noise floor.}
+\label{fig:physics_vs_N}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/stage3a_fig3_gt_and_spectral_residuals.pdf}
+\caption{Residual audit of the homogenized two-group kernel across Block~A and Block~B: signed bias by guide-tube adjacency class (orthogonal, diagonal-only, non-adjacent) and error escalation with local touching absorber count and pin-level epithermal absorption fraction $f_{\text{epi,pin}}$.}
+\label{fig:residuals}
+\end{figure}
+
+\subsection{Physics vs.\ pure ML/GNN/GP vs.\ hybrid benchmarks: extrapolation, sample efficiency, and OOD transfer}
+\label{sec:res_benchmarks}
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item \textbf{Eval 1 (5-Fold CV) \& Eval 2 (Test~A Extrapolation; Table~\ref{tab:eval12}, Fig.~\ref{fig:extrap_breakdown}):}
+    \begin{itemize}
+      \item All pure ML families (GBDT, MLP, MPNN, Mat\'ern-2.5 GP) trail Pure Physics even in CV (2.46\%--3.65\% vs.\ 1.92\%) and collapse on unseen $N\in\{16,20,24\}$ (6.62\%--9.67\% overall; 10.27\%--15.29\% clustered; 511--962~pcm $k_\infty$).
+      \item Strictly local hybrid models cut excess variance above the 1.16\% MC floor by $\sim 48\%$ in CV (\textbf{Hybrid-Ridge 1.60\%}, \textbf{Hybrid-GBDT 1.62\%}) and improve every Test~A family (\textbf{Hybrid-GBDT 1.96\%} overall, 1.46\% Sym, 1.74\% Rand, 2.53\% Clus).
+      \item \textbf{Residual Locality Discovery:} \textbf{Hybrid-GNN} improves CV (1.75\%) and reaches the lowest Test~A $k_\infty$ RMS (196.2~pcm via bias cancellation) but degrades on clustered pins (3.34\% vs.\ 2.89\% Pure Physics and 2.53\% Hybrid-GBDT) because unbounded sum-aggregation undergoes degree-shift when $N$ doubles \cite{yehudai2021,corso2020}.
+    \end{itemize}
+  \item \textbf{Eval 3 ($>100\times$ Sample Efficiency; Table~\ref{tab:sample_eff}, Fig.~\ref{fig:sample_eff}):} At $n=1$ training layout, Hybrid-Ridge (3.67\%) and Pure Physics (3.82\%) already outperform every pure ML/GNN/GP trained on all $n=200$ layouts (6.62\%--9.67\%). By $n=3$, Hybrid-GBDT (2.29\%) converges within $\sim 0.3$~pp of full-dataset accuracy.
+  \item \textbf{Eval 4 (OOD Transfer Across 11 Regimes; Table~\ref{tab:ood_transfer}, Fig.~\ref{fig:ood_transfer}):}
+    \begin{itemize}
+      \item \emph{Zero-shot Host-6 (\texttt{B04--B09}):} Clean $\bar\phi_2$-scaling yields 3.16\%--3.68\% (Pure Physics) and 3.71\% (Hybrid-GBDT) vs.\ 8.15\%--10.83\% for pure ML/GNN/GP.
+      \item \emph{1-Shot Anchor with 100\%-Frozen Residual ML:} Fitting only 2 physics scalars on one 12-pin anchor achieves \textbf{2.00\%} mean pin RMS across all 11 OOD regimes for Hybrid-GBDT (2.01\% Test~B; \textbf{1.94\%} Test~C: 2.17\% $\text{Er}_2\text{O}_3$, 1.70\% $\text{B}_4\text{C}$), beating Pure Physics (2.24\%) and Hybrid-GNN (2.56\%) and outperforming 1-shot-scaled pure ML/GNN/GP (6.34\%--8.48\%; 10.71\%--14.09\% on Test~C) by 3.2$\times$--7.3$\times$.
+    \end{itemize}
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Stage 3B Eval 1 (in-distribution 5-fold CV, $N\le 12$) and Eval 2 (zero-refit Test~A extrapolation, $N\in\{16,20,24\}$) benchmark across all eight models (mean $\pm$ std over 3 seeds where stochastic). Reference duplicate-seed MC noise floor: 1.16\% pin RMS, 42.8~pcm $k_\infty$.}
+\label{tab:eval12}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Model & CV Pin (\%) & CV Max (\%) & CV $k_\infty$ (pcm) & Test A All (\%) & Sym (\%) & Rand (\%) & Clus (\%) & Test A $k_\infty$ (pcm) \\
+\midrule
+M1: Pure Physics (2-param)  & 1.92          &  7.19 &  98.6 & 2.18          & 1.55 & 1.86 &  2.89 & 242.8 \\
+M2a: Pure GBDT              & 2.84 $\pm$ 0.02 & 18.99 & 127.8 & 6.62 $\pm$ 0.10 & 3.17 & 3.51 & 10.44 & 511.1 \\
+M2b: Pure MLP               & 3.35 $\pm$ 0.07 & 18.05 & 135.6 & 9.67 $\pm$ 1.78 & 3.79 & 5.53 & 15.29 & 902.3 \\
+M3: Pure GNN (MPNN)         & 3.65 $\pm$ 0.14 & 20.74 & 172.3 & 7.84 $\pm$ 0.31 & 6.12 & 5.75 & 10.27 & 961.5 \\
+M4: Pure GP (Mat\'ern-2.5)  & 2.46          & 10.92 & 115.8 & 7.42          & 4.71 & 4.43 & 11.10 & 874.1 \\
+\midrule
+M5a: Hybrid Physics+Ridge   & \textbf{1.60} & \textbf{6.16} & 101.8 & 2.03          & 1.60 & 1.83 &  2.54 & 349.7 \\
+M5b: Hybrid Physics+GBDT    & 1.62 $\pm$ 0.00 &  6.63 &  98.7 & \textbf{1.96 $\pm$ 0.01} & \textbf{1.46} & 1.74 & \textbf{2.53} & 299.5 \\
+M5c: Hybrid Physics+GNN     & 1.75 $\pm$ 0.03 &  7.05 & 101.8 & 2.37 $\pm$ 0.11 & 1.63 & \textbf{1.72} &  3.34 & \textbf{196.2} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Stage 3B Eval 3 sample efficiency: Test~A per-pin RMS error (\%) versus training set size $n \in \{1, 3, 10, 25, 50, 100, 200\}$ Block~A layouts (mean $\pm$ std across 3 deterministic subsets).}
+\label{tab:sample_eff}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Model & $n=1$ & $n=3$ & $n=10$ & $n=25$ & $n=50$ & $n=100$ & $n=200$ \\
+\midrule
+M1: Pure Physics (2-param) &  3.82 $\pm$ 1.08 &  2.34 $\pm$ 0.18 &  2.20 $\pm$ 0.01 &  2.20 $\pm$ 0.02 &  2.18 $\pm$ 0.01 &  2.18 $\pm$ 0.01 & 2.18 $\pm$ 0.00 \\
+M2a: Pure GBDT             & 50.41 $\pm$ 15.75 & 33.95 $\pm$ 6.31 & 30.04 $\pm$ 5.76 & 17.70 $\pm$ 4.70 & 12.96 $\pm$ 5.03 &  8.11 $\pm$ 0.34 & 6.62 $\pm$ 0.10 \\
+M2b: Pure MLP              & 52.34 $\pm$ 23.38 & 42.13 $\pm$ 16.42 & 30.59 $\pm$ 5.06 & 20.40 $\pm$ 6.35 & 11.45 $\pm$ 0.83 & 10.38 $\pm$ 2.48 & 9.67 $\pm$ 1.78 \\
+M3: Pure GNN (MPNN)        & 48.17 $\pm$ 12.72 & 36.77 $\pm$ 14.86 & 30.45 $\pm$ 4.09 & 20.96 $\pm$ 3.18 & 13.41 $\pm$ 3.85 &  9.36 $\pm$ 1.53 & 7.84 $\pm$ 0.31 \\
+M4: Pure GP (Mat\'ern-2.5) & 56.35 $\pm$ 12.10 & 39.45 $\pm$ 21.59 & 28.76 $\pm$ 13.48 & 28.93 $\pm$ 5.30 &  8.55 $\pm$ 0.60 &  8.78 $\pm$ 0.65 & 7.42 $\pm$ 0.00 \\
+M5a: Hybrid Physics+Ridge  & \textbf{3.67 $\pm$ 0.92} &  2.39 $\pm$ 0.34 & \textbf{2.01 $\pm$ 0.10} & \textbf{1.94 $\pm$ 0.11} & \textbf{2.09 $\pm$ 0.12} &  2.08 $\pm$ 0.05 & 2.03 $\pm$ 0.00 \\
+M5b: Hybrid Physics+GBDT   &  4.03 $\pm$ 1.24 & \textbf{2.29 $\pm$ 0.05} &  2.14 $\pm$ 0.10 &  2.16 $\pm$ 0.09 &  2.11 $\pm$ 0.04 & \textbf{2.06 $\pm$ 0.04} & \textbf{1.96 $\pm$ 0.01} \\
+M5c: Hybrid Physics+GNN    &  4.08 $\pm$ 1.30 &  2.83 $\pm$ 0.46 &  2.75 $\pm$ 0.19 &  3.29 $\pm$ 0.51 &  3.28 $\pm$ 0.20 &  2.60 $\pm$ 0.17 & 2.37 $\pm$ 0.11 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Stage 3B Eval 4 out-of-distribution (OOD) regime transfer across all 11 Block~B regimes (9 held-out runs per regime): zero-shot host-lattice transfer (\texttt{B04--B09}) and 1-shot anchor recalibration with 100\%-frozen Hybrid ML residual weights.}
+\label{tab:ood_transfer}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+\multirow{2}{*}{Model} & \multicolumn{1}{c}{Zero-Shot (\%)} & \multicolumn{2}{c}{Test B All-9 (1-Shot)} & \multicolumn{2}{c}{Test C Alt-2 (1-Shot)} & \multicolumn{2}{c}{All-11 OOD (1-Shot)} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ & Host-6 & Pin (\%) & $k_\infty$ (pcm) & Pin (\%) & $k_\infty$ (pcm) & Pin (\%) & $k_\infty$ (pcm) \\
+\midrule
+M1: Pure Physics (2-param)           & 3.68 & 2.29 & 219.8 & 2.02 & 621.7 & 2.24 & 292.9 \\
+M1: Pure Physics (1-param affine)    & \textbf{3.16} & 2.17 & 207.9 & 3.87 & \textbf{522.2} & 2.48 & \textbf{265.1} \\
+M2a: Pure GBDT (1-shot scale)        & 8.62 & 5.20 & 401.6 & 11.49 & 652.0 & 6.34 & 447.2 \\
+M2b: Pure MLP (1-shot scale)         & 10.61 & 7.38 & 631.9 & 10.71 & 767.6 & 7.99 & 656.6 \\
+M3: Pure GNN (1-shot scale)          & 10.83 & 7.68 & 775.1 & 12.09 & 692.5 & 8.48 & 760.1 \\
+M4: Pure GP (1-shot scale)           & 8.15 & 5.79 & 677.0 & 14.09 & 741.2 & 7.30 & 688.7 \\
+\midrule
+M5a: Hybrid-Ridge (2-param, frozen)  & 3.81 & 2.13 & 215.8 & 2.36 & 753.7 & 2.17 & 313.6 \\
+M5b: Hybrid-GBDT (2-param, frozen)   & 3.71 & 2.01 & \textbf{207.4} & \textbf{1.94} & 669.4 & \textbf{2.00} & 291.4 \\
+M5b: Hybrid-GBDT (1-param affine)    & ---  & \textbf{1.99} & 211.6 & 3.64 & 559.0 & 2.29 & 274.8 \\
+M5c: Hybrid-GNN (2-param, frozen)    & 3.88 & 2.56 & 255.0 & 2.58 & 611.0 & 2.56 & 319.7 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/stage3b_fig1_sample_efficiency.pdf}
+\caption{Sample-efficiency curves on unseen Test~A ($N\in\{16,20,24\}$) showing per-pin RMS error versus Block~A training set size $n\in\{1,\dots,200\}$. At $n=1$ layout, Pure Physics and Hybrid-Ridge already outperform all pure ML/GNN/GP baselines trained on $n=200$ layouts.}
+\label{fig:sample_eff}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/stage3b_fig2_extrapolation_breakdown.pdf}
+\caption{In-distribution 5-fold CV ($N\le 12$) versus zero-refit Test~A extrapolation breakdown (Symmetric, Random, Clustered) across all eight model families relative to the 1.16\% MC noise floor.}
+\label{fig:extrap_breakdown}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/stage3b_fig3_ood_regime_transfer.pdf}
+\caption{Out-of-distribution 1-shot transfer across all 11 Block~B regimes (9 Gd/boron/density/enrichment perturbations plus Test~C $\text{Er}_2\text{O}_3$ and non-fissile $\text{B}_4\text{C}$), comparing 100\%-frozen local Hybrid-GBDT against Pure Physics, Hybrid-GNN, and 1-shot-scaled pure ML/GNN/GP.}
+\label{fig:ood_transfer}
+\end{figure}
+
+\subsection{Physical ablation, ranking fidelity, and $10^6\times$ screening of 10,000 $N=16$ layouts}
+\label{sec:res_ablation}
+%% [PROSE BLUEPRINT — PHASE 2 + Safeguard 5]
+\begin{itemize}
+  \item \textbf{Progressive Residual Ablation \& Permutation Importance (Table~\ref{tab:ablation}, Fig.~\ref{fig:ablation_screen}a):} Local absorber crowding/shadowing features (\textbf{A2}) deliver the largest single error drop (CV 1.92\% $\to$ 1.63\%--1.64\%; OOD 2.24\% $\to$ 2.00\% for GBDT), while pure GT adjacency (\textbf{A1}) provides modest standalone gain (1.86\% CV, 2.06\% Test~A). Combining both with GT$\times$shadowing interactions (\textbf{A3}) yields the best overall Test~A (1.96\%) and OOD (2.00\%) balance. Permutation importance (30 repeats) confirms physical hierarchy: Cluster/shadowing ($+0.272$ / $+0.240$~pp CV / Test~A) $>$ GT$\times$shadowing interactions ($+0.093$ / $+0.145$~pp) $>$ Boundary distance ($+0.036$ / $+0.059$~pp) $>$ Pure GT adjacency ($+0.020$ / $+0.016$~pp), led individually by \texttt{n\_r2\_abs} ($+0.386$ / $+0.537$~pp), \texttt{touch\_abs\_x\_shad\_dep} ($+0.113$ / $+0.180$~pp), and \texttt{ortho\_gt\_x\_shad\_dep} ($+0.074$ / $+0.103$~pp).
+  \item \textbf{Test~A Ranking Fidelity (Table~\ref{tab:ranking_screen}):} Pure Physics, Hybrid-Ridge, and Hybrid-GBDT achieve pooled $\rho(W) = \mathbf{0.9995}$, fixed-$N$ $\rho(W) = \mathbf{0.9977}$ (exact 1.0000 on $N=16$ and $N=24$, 0.9930 on $N=20$), 5/5 Top-5 accuracy, and \textbf{0.0~pcm} Top-1 regret (vs.\ Pure GNN fixed-$N$ $\rho = 0.9448$, 218.4~pcm regret; Pure GP 4/5 Top-5).
+  \item \textbf{Fast 10,000-Layout $N=16$ Screening (Table~\ref{tab:ranking_screen}, Fig.~\ref{fig:ablation_screen}b):} Evaluating all 10,000 valid $N=16$ layouts (equivalent to 433.3~h / 18.06~days of OpenMC at 156~s/run) takes \textbf{0.126~s} for batched Pure Physics ($1.24\times 10^7\times$), \textbf{0.648~s} for 1-seed Hybrid-GBDT ($2.41\times 10^6\times$), and \textbf{1.257~s} for 3-seed Hybrid-GBDT ($1.24\times 10^6\times$), with Physics vs.\ Hybrid $\rho = 0.9988$ (49/50 Top-50 overlap). Total worth spans \textbf{7,432--20,234~pcm} (12,801~pcm spread, 63.3\% of max; exhaustive $D_4$ spans 10,480--20,234~pcm).
+  \item \textbf{$D_4$ Optimality Scope (Safeguard 5):} All 25 of the Top-25 overall layouts belong to the exhaustive $D_4$-symmetric subset (global optimum: 20,233.5~pcm, 94.52\% shadowing efficiency, 16/16 ortho-GT, 0 touching pairs, 3.15-pitch mean NN vs.\ worst 4$\times$4 corner cluster at 7,432.2~pcm, 37.84\% efficiency, 23 touching pairs). Explicitly scope this finding to \emph{single-objective beginning-of-cycle (BOC) maximum absorber worth}, contrasting cleanly with \emph{ReactorFold} \cite{lee2026reactorfold}, where multi-objective peaking and depletion constraints can favor asymmetric placements.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Stage 3C progressive hybrid residual feature ablation (A0--A3, frozen weights on Test~A and 1-shot All-11 OOD) and Hybrid-GBDT permutation importance by physical feature group (A4, 30 repeats).}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llrrrrr}
+\toprule
+\multicolumn{7}{l}{\textit{Panel A: Progressive Residual Feature Ablation (Pin RMS\%)}} \\
+\midrule
+Subset & Model & Feats & 5-Fold CV & Test A All & Test A Clus & All-11 OOD (1-Shot) \\
+\midrule
+A0: Pure Physics                      & Physics &  0 & 1.92 & 2.18 & 2.89 & 2.24 \\
+A1: GT adjacency only                 & Ridge   &  5 & 1.86 & 2.06 & 2.74 & 2.17 \\
+A1: GT adjacency only                 & GBDT    &  5 & 1.86 & 2.06 & 2.75 & 2.17 \\
+A2: Cluster / shadowing only          & Ridge   &  8 & 1.63 & 2.00 & \textbf{2.51} & 2.18 \\
+A2: Cluster / shadowing only          & GBDT    &  8 & 1.64 & 2.02 & 2.64 & \textbf{2.00} \\
+A3: Full local Hybrid (GT + Cluster)  & Ridge   & 16 & \textbf{1.60} & 2.03 & 2.54 & 2.17 \\
+A3: Full local Hybrid (GT + Cluster)  & GBDT    & 16 & 1.62 & \textbf{1.96} & 2.53 & \textbf{2.00} \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel B: A4 Permutation Importance by Feature Group (Hybrid-GBDT, $\Delta$ Pin RMS\%, 30 Repeats)}} \\
+\midrule
+Feature Group & \multicolumn{2}{r}{Feats} & \multicolumn{2}{r}{CV $\Delta$ RMS (pp)} & \multicolumn{2}{r}{Test A $\Delta$ RMS (pp)} \\
+\midrule
+Cluster / shadowing             & \multicolumn{2}{r}{8} & \multicolumn{2}{r}{$+0.272 \pm 0.015$} & \multicolumn{2}{r}{$+0.240 \pm 0.019$} \\
+GT $\times$ shadowing interactions & \multicolumn{2}{r}{2} & \multicolumn{2}{r}{$+0.093 \pm 0.011$} & \multicolumn{2}{r}{$+0.145 \pm 0.018$} \\
+Boundary distance               & \multicolumn{2}{r}{1} & \multicolumn{2}{r}{$+0.036 \pm 0.005$} & \multicolumn{2}{r}{$+0.059 \pm 0.010$} \\
+GT adjacency                    & \multicolumn{2}{r}{5} & \multicolumn{2}{r}{$+0.020 \pm 0.003$} & \multicolumn{2}{r}{$+0.016 \pm 0.003$} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Stage 3C Test~A layout ranking fidelity (36 unseen layouts, $N\in\{16,20,24\}$) and fast 10,000-layout $N=16$ screening throughput and extremes benchmarked against Stage~2 OpenMC (156~s/run).}
+\label{tab:ranking_screen}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\multicolumn{7}{l}{\textit{Panel A: Test~A Layout Ranking Fidelity (Pooled 36 Layouts \& Fixed-$N$ Mean Across $N\in\{16,20,24\}$)}} \\
+\midrule
+Model & Pooled $\rho(W)$ & Pooled Top-5 & Pooled $\rho(k_\infty)$ & Fixed-$N$ $\rho(W)$ & Fixed-$N$ Top-5 & Top-1 Regret ($W$ / $k_\infty$) \\
+\midrule
+M1: Pure Physics   & \textbf{0.9995} & \textbf{5.0/5} & 0.9990          & \textbf{0.9977} & \textbf{5.00/5} & \textbf{0.00\% / 0.0 pcm} \\
+M5a: Hybrid-Ridge  & \textbf{0.9995} & \textbf{5.0/5} & \textbf{0.9995} & \textbf{0.9977} & \textbf{5.00/5} & \textbf{0.00\% / 0.0 pcm} \\
+M5b: Hybrid-GBDT   & \textbf{0.9995} & \textbf{5.0/5} & \textbf{0.9995} & \textbf{0.9977} & \textbf{5.00/5} & \textbf{0.00\% / 0.0 pcm} \\
+M2a: Pure GBDT     & 0.9912          & 5.0/5          & 0.9915          & 0.9852          & 5.00/5          & 0.00\% / 0.0 pcm \\
+M3: Pure GNN       & 0.9880          & 4.3/5          & 0.9886          & 0.9448          & 4.56/5          & 0.99\% / 218.4 pcm \\
+M4: Pure GP        & 0.9889          & 4.0/5          & 0.9897          & 0.9627          & 4.00/5          & 0.00\% / 0.0 pcm \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel B: 10,000-Layout $N=16$ Screening Throughput (2,628 Exhaustive $D_4$ + 7,372 Unconstrained)}} \\
+\midrule
+Evaluator & \multicolumn{2}{r}{10k Wall Time} & \multicolumn{2}{r}{Per-Layout Cost} & \multicolumn{2}{r}{Speedup vs.\ OpenMC} \\
+\midrule
+OpenMC Reference (8-core CPU)    & \multicolumn{2}{r}{433.3~h (18.06~d)} & \multicolumn{2}{r}{156~s}        & \multicolumn{2}{r}{$1\times$} \\
+Pure Physics (batched 10k)       & \multicolumn{2}{r}{0.126~s}           & \multicolumn{2}{r}{0.0126~ms}    & \multicolumn{2}{r}{$1.24 \times 10^{7}\times$} \\
+Hybrid-GBDT (1-seed)             & \multicolumn{2}{r}{0.648~s}           & \multicolumn{2}{r}{0.0648~ms}    & \multicolumn{2}{r}{$2.41 \times 10^{6}\times$} \\
+Hybrid-GBDT (3-seed ensemble)    & \multicolumn{2}{r}{1.257~s}           & \multicolumn{2}{r}{0.1257~ms}    & \multicolumn{2}{r}{$1.24 \times 10^{6}\times$} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/stage3c_fig1_ablation_and_screening.pdf}
+\caption{(a) Progressive hybrid residual feature ablation (A0--A3) across 5-fold CV, Test~A (All and Clustered), and 1-shot All-11 OOD regimes against the 1.16\% MC noise floor. (b) Predicted $\Delta k_\infty$ worth distribution across 10,000 valid $N=16$ layouts (2,628 exhaustive $D_4$ plus 7,372 unconstrained) showing the 12,801~pcm shadowing envelope, global minimum-shadowing ($D_4$, 16/16 ortho-GT) and maximum-shadowing (4$\times$4 corner cluster) extremes, and $1.24\times 10^6\times$ speedup over OpenMC.}
+\label{fig:ablation_screen}
+\end{figure}
+
+%% =============================================================================
+%% SECTION 5: LIMITATIONS AND OUTLOOK
+%% =============================================================================
+\section{Limitations and Outlook}
+\label{sec:limitations}
+
+%% [PROSE BLUEPRINT — PHASE 2 + Safeguard 3 & BOC Scope]
+\begin{itemize}
+  \item \textbf{Degree-Normalized / Local-Cutoff Residual GNNs (Safeguard 3):} Explicitly note that our Hybrid-GNN used unbounded sum-aggregation intentionally to mirror additive $N$-body shadowing physics. While degree-normalized, mean-aggregated, or Principal Neighbourhood Aggregation (PNA) layers \cite{corso2020,yehudai2021} restricted to a short spatial cutoff ($d \le 2.5$ pitches) could mitigate the observed $N=24$ cluster degree-shift (3.34\%), such a restricted GNN converges mathematically toward the same strictly local hypothesis space already solved cleanly—and $\sim 100\times$ faster—by Hybrid-GBDT (1.96\%).
+  \item \textbf{Beginning-of-Cycle Scope \& Burnup Depletion:} Present results address fresh BOC assemblies where gadolinia mutual shadowing is maximal. Tracking onion-skin radial burnout of $^{155}\text{Gd}$/$^{157}\text{Gd}$ through burnup-dependent $(s_0(B), \lambda(B))$ trajectories is a natural next step.
+  \item \textbf{Multi-Objective Core Design \& Boundary Leakage:} Extending the single-assembly reflective model to multi-objective objectives (pin power peaking $F_{\Delta H}$, moderator temperature coefficient, and inter-assembly checkerboard leakage), where symmetry breaking can become advantageous \cite{lee2026reactorfold}.
+  \item \textbf{Non-Fissile Reactivity Worth Correction:} Incorporating local fuel-displacement ($\delta(\nu\Sigma_f)$) perturbation terms into $w_{2\text{G}}$ to eliminate the $-903.4$~pcm unfitted-$w$ reactivity bias observed for non-fissile $\text{Al}_2\text{O}_3$--$\text{B}_4\text{C}$ rods.
+\end{itemize}
+
+%% =============================================================================
+%% SECTION 6: CONCLUSIONS
+%% =============================================================================
+\section{Conclusions}
+\label{sec:conclusions}
+
+%% [PROSE BLUEPRINT — PHASE 2]
+\begin{itemize}
+  \item Concise synthesis of the 2-parameter two-group Green's function kernel (2.18\% zero-refit Test~A extrapolation), affine epithermal coupling law ($R^2 = 0.875$ across 11 fissile regimes) and non-fissile $\text{B}_4\text{C}$ source-removal breakdown, residual locality (Hybrid-GBDT 1.96\% beating Hybrid-GNN 2.37\% and pure ML 6.62\%--9.67\%), $>100\times$ sample efficiency and 100\%-frozen 1-shot OOD transfer (2.00\% across 11 regimes; 1.94\% on $\text{Er}_2\text{O}_3$/$\text{B}_4\text{C}$), and $1.24\times 10^6\times$ screening of 10,000 $N=16$ layouts with 0.0~pcm Test~A regret.
+\end{itemize}
+
+%% =============================================================================
+%% BACK-MATTER (Elsevier Standard Declarations)
+%% =============================================================================
+\section*{CRediT authorship contribution statement}
+\textbf{Nafiz Fuad Niloy:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization.
+
+\section*{Declaration of competing interest}
+The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+All OpenMC input generation scripts, analysis/benchmark code, seed-locked dataset manifest, and summary JSON outputs are available at \url{https://github.com/nf-niloy/gadolinia-shadowing-pwr}. The compiled 361-run OpenMC dataset (\texttt{compiled\_dataset.json}) will be archived on Zenodo upon publication.
+
+\section*{Acknowledgements}
+%% [Placeholder for funding / institutional / compute acknowledgements]
+Computational resources were provided via Google Colab cloud CPU runtimes.
+
+%% =============================================================================
+%% REFERENCES
+%% =============================================================================
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}
+\endinput

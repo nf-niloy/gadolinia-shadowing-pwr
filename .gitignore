@@ -13,3 +13,15 @@ __pycache__/
 
 # Reference PDFs (keep only our own work in git)
 docs/*.pdf
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+manuscript/*.pdf
+manuscript/manuscript_overleaf.zip
