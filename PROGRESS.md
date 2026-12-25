@@ -198,3 +198,57 @@ MC noise floor: **`1.16%`** per-pin RMS, **`42.8 pcm`** assembly $k_\infty$ RMS.
   - **Test C (B10 $\text{Er}_2\text{O}_3$ & B11 non-fissile $\text{B}_4\text{C}$):** **Hybrid-GBDT `1.94%`** (`2.17%` Erbia, `1.70%` $\text{B}_4\text{C}$) < Pure Physics `2.02%` (`2.41%`, `1.64%`) < Hybrid-Ridge `2.36%` < Hybrid-GNN `2.58%` $\ll$ Pure MLP `10.71%`, Pure GBDT `11.49%`, Pure GNN `12.09%`, Pure GP `14.09%` (**6×–7× improvement** over Pure ML/GNN/GP).
   - **All 11 OOD regimes combined (1-shot 2-param):** **Hybrid-GBDT `2.00%` (`291 pcm`)** beats Pure Physics (`2.24%`, `293 pcm`) and Hybrid-Ridge (`2.17%`, `314 pcm`) with zero ML retraining, outperforming 1-shot-scaled Pure ML/GNN/GP (`6.34%–8.48%`, `447–760 pcm`) by **3.2×–4.2×**.
 - **Stage 3B Figures on Drive (`/content/drive/MyDrive/gd_shadowing/figures/stage3b/`):** `fig1_sample_efficiency.{svg,png}`, `fig2_extrapolation_breakdown.{svg,png}`, `fig3_ood_regime_transfer.{svg,png}` (300 DPI PNG + vector SVG).
+
+---
+
+## 8. Stage 3C: Hybrid Residual Ablation & Fast 10,000-Layout Screening Benchmark (COMPLETE)
+
+Zero new OpenMC runs. Executed strictly under the locked Stage 3B zero-leakage protocol (`scripts/run_stage3c_ablation_screening.py`, importing Stage 3B kernel/preprocessing directly; vectorized 264-pin evaluation verified to `0.00e+00` max abs error vs Stage 3B on Test A; 3 seeds `[42, 102, 202]`).
+
+### 8.1 Hybrid Residual Feature Ablation (A0–A3) & Permutation Importance (A4)
+
+MC noise floor: **`1.16%`** per-pin RMS. All residual weights trained strictly on Block A `train_cv` ($N \le 12$, 200 runs) and kept 100% frozen for Test A and 1-shot OOD (11 regimes).
+
+| Feature Subset | Model | Feats | 5-Fold CV | Test A All | Test A Clus | All-11 OOD (1-Shot) |
+|---|---|---:|---:|---:|---:|---:|
+| **A0: Pure Physics** | Physics | 0 | 1.92% | 2.18% | 2.89% | 2.24% |
+| **A1: GT adjacency only** | Ridge | 5 | 1.86% | 2.06% | 2.74% | 2.17% |
+| **A1: GT adjacency only** | GBDT | 5 | 1.86% | 2.06% | 2.75% | 2.17% |
+| **A2: Cluster / shadowing only** | Ridge | 8 | 1.63% | 2.00% | **2.51%** | 2.18% |
+| **A2: Cluster / shadowing only** | GBDT | 8 | 1.64% | 2.02% | 2.64% | **2.00%** |
+| **A3: Full local Hybrid (GT + Cluster)** | Ridge | 16 | **1.60%** | 2.03% | 2.54% | 2.17% |
+| **A3: Full local Hybrid (GT + Cluster)** | GBDT | 16 | 1.62% | **1.96%** | 2.53% | **2.00%** |
+
+- **A4 Permutation Feature Importance (Hybrid-GBDT, 30 repeats, $\Delta$ Pin RMS%):**
+  - **By feature group:** Cluster / shadowing (`8f`: CV `+0.272 ± 0.015 pp`, Test A `+0.240 ± 0.019 pp`) > GT × shadowing interactions (`2f`: CV `+0.093 ± 0.011 pp`, Test A `+0.145 ± 0.018 pp`) > Boundary distance (`1f`: CV `+0.036 pp`, Test A `+0.059 pp`) > Pure GT adjacency (`5f`: CV `+0.020 pp`, Test A `+0.016 pp`).
+  - **Top individual features:** `n_r2_abs` (`+0.386 pp` CV / `+0.537 pp` Test A, gain `0.225`), `touch_abs_x_shad_dep` (`+0.113 / +0.180 pp`), `ortho_gt_x_shad_dep` (`+0.074 / +0.103 pp`), `local_shad_frac` (`+0.043 / +0.022 pp`), `n_touch_abs` (`+0.042 / +0.095 pp`), and `dist_edge_norm` (`+0.035 / +0.060 pp`).
+  - **Physical takeaway:** Local absorber crowding / spectral hardening accounts for the largest residual reduction (`A0 → A2`), while guide-tube water moderation acts synergistically—especially via `ortho_gt_x_shad_dep`—to yield the best overall extrapolation and OOD balance (`A3` GBDT: `1.96%` Test A, `2.53%` Clustered, `2.00%` All-11 OOD).
+
+### 8.2 Test A Layout Ranking Fidelity (36 Layouts; Fixed-$N$ Mean Across $N \in \{16, 20, 24\}$)
+
+| Model | Pooled $\rho(W)$ | Pooled Top-5 ($W$) | Pooled $\rho(k_\infty)$ | Fixed-$N$ $\rho(W)$ | Fixed-$N$ Top-5 ($W$) | Fixed-$N$ Top-1 Regret ($W$ / $k_\infty$) |
+|---|---:|---:|---:|---:|---:|---:|
+| **M1: Pure Physics** | **0.9995** | **5.0/5** | 0.9990 | **0.9977** | **5.00/5** | **0.00% / 0.0 pcm** |
+| **M5a: Hybrid-Ridge** | **0.9995** | **5.0/5** | **0.9995** | **0.9977** | **5.00/5** | **0.00% / 0.0 pcm** |
+| **M5b: Hybrid-GBDT** | **0.9995** | **5.0/5** | **0.9995** | **0.9977** | **5.00/5** | **0.00% / 0.0 pcm** |
+| **M2a: Pure GBDT** | 0.9912 | 5.0/5 | 0.9915 | 0.9852 | 5.00/5 | 0.00% / 0.0 pcm |
+| **M3: Pure GNN** | 0.9880 | 4.3/5 | 0.9886 | 0.9448 | 4.56/5 | 0.99% / 218.4 pcm |
+| **M4: Pure GP** | 0.9889 | 4.0/5 | 0.9897 | 0.9627 | 4.00/5 | 0.00% / 0.0 pcm |
+
+- Physics and Hybrid models achieve exact `1.0000` Spearman $\rho$ within $N=16$ and $N=24$ (`0.9930` within $N=20$), `5/5` Top-5 hits, and `0.0 pcm` Top-1 regret, whereas Pure GNN drops to `0.9448` fixed-$N$ $\rho$ (`218.4 pcm` regret) and Pure GP misses 1 of the Top-5 layouts on every $N$.
+
+### 8.3 Fast 10,000-Layout $N=16$ Screening & Throughput Benchmark
+
+Screened 10,000 unique valid $N=16$ layouts respecting all 25 guide-tube exclusions: the **exhaustive 2,628 octant-symmetric ($D_4$) designs** (`C(27,2) + 27·C(12,2) + C(12,4)`) plus **7,372 unconstrained candidates** (`5,372` uniform random, `1,000` clustered, `1,000` dispersed).
+
+- **Wall-Clock Throughput (Colab 2-vCPU) vs Stage 2 OpenMC (`156 s/run` on 8-core High-RAM CPU → `433.3 h` / `18.06 days` for 10,000 runs):**
+  - **Pure Physics (batched 10k):** **`0.126 s`** (`0.0126 ms/layout`, **`12.4 × 10⁶×`** speedup; unbatched sequential Python loop: `0.0693 ms/layout`).
+  - **Hybrid-GBDT 1-seed (10k):** **`0.648 s`** (`0.0648 ms/layout`, **`2.41 × 10⁶×`** speedup).
+  - **Hybrid-GBDT 3-seed ensemble (10k):** **`1.257 s`** (`0.1257 ms/layout`, **`1.24 × 10⁶×`** speedup).
+  - Cross-model agreement across all 10,000 layouts: Pure Physics vs Hybrid-GBDT Spearman $\rho = \mathbf{0.9988}$ (`49/50` Top-50 overlap).
+- **Predicted $N=16$ Shadowing Envelope & Extreme Layouts:**
+  - **All 10,000 layouts:** Total Gd worth `0.04183 – 0.11387` (`63.3%` of max / `172.2%` of min), reactivity worth $\Delta k_\infty$ **`7,432 – 20,234 pcm`** (**`12,801 pcm`** spread).
+  - **Exhaustive 2,628 octant-symmetric ($D_4$):** $\Delta k_\infty$ **`10,480 – 20,234 pcm`** (`9,753 pcm` spread, `48.2%` of max).
+  - **Top-ranked (global min-shadowing — octant-symmetric $D_4$):** $\Delta k_\infty = \mathbf{20,233.5\text{ pcm}}$ ($k_\infty = 1.20545$, **`94.52%`** shadowing efficiency), **`16/16`** orthogonal GT-adjacent pins, **`0`** touching pairs, `3.15`-pitch mean NN spacing (all 25 of the Top-25 overall layouts are octant-symmetric $D_4$ with `0` touching/Moore pairs and `16/16` Moore GT adjacency).
+  - **Worst-ranked (global max-shadowing — compact 4×4 corner cluster):** $\Delta k_\infty = \mathbf{7,432.2\text{ pcm}}$ ($k_\infty = 1.33347$, **`37.84%`** shadowing efficiency), `2/16` ortho GT pins, **`23`** touching pairs, `1.00`-pitch mean NN spacing.
+- **Stage 3C Figure on Drive (`/content/drive/MyDrive/gd_shadowing/figures/stage3c/`):** `fig1_ablation_and_screening.{svg,png}` (`3055×1563` 300-DPI PNG + vector SVG, visually verified).
