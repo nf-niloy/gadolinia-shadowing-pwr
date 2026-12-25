@@ -1,7 +1,7 @@
 # Project Progress — Gadolinia Shadowing in a 17×17 PWR
 
 **Repository:** `nf-niloy/gadolinia-shadowing-pwr`  
-**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset Prep & Smoke Test **COMPLETE (READY FOR MANUAL CHUNK RUNS)**.
+**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset **COMPLETE (361/361)** | Stage 3A Audit & Physics Scaling **COMPLETE (READY FOR STAGE 3B ML/GNN)**.
 
 ---
 
@@ -83,6 +83,9 @@ Reference assembly: 2D reflective VERA-style 17×17 PWR lattice (`pin_pitch = 1.
 - `scripts/run_stage2.py` — Batch-safe Stage 2 OpenMC runner (`--block`, `--start`, `--end`, `--mode smoke|full`, atomic JSON checkpoints + `[SKIP]`)
 - `scripts/dataset_status.py` — Lightweight completion & ETA tracker per block, subblock, and chunk
 - `results/dataset_manifest.json` — Seed-locked Stage 2 manifest (`361` entries / `360` new runs; `sha256=f3ad52ccb495bf29`)
+- `scripts/compile_dataset.py` — Stage 3A strict 361-run audit & consolidation into Drive `dataset/compiled_dataset.json`
+- `scripts/analyze_stage3a.py` — Stage 3A MC noise floor, 12-regime physics scaling, Test A extrapolation, residual audit, and publication figures
+- `results/stage3a_physics_summary.json` — Lightweight Stage 3A summary JSON (`77.1 KB`)
 - `.gitignore` — Excludes `*.h5`, `summary.h5`, `*.tar.xz`, `*.xml`, `*.log`, `__pycache__/`, `.venv/`, and `docs/*.pdf`
 
 ---
@@ -95,4 +98,54 @@ Reference assembly: 2D reflective VERA-style 17×17 PWR lattice (`pin_pitch = 1.
 - **Stage 2 Verification (PASS):**
   - Material/XML dry-run: **19 / 19** distinct condition & clean models exported cleanly on Colab (ENDF/B-VIII.0, 900 K / 600 K).
   - 2-case 10k-history smoke test (`dataset/smoke_test/`): `A3_n12_rand_01_stage1_gd12` ($k_\infty = 1.25256$, $\sum a_i = 0.08221$, $f_{\text{epi}} = 13.67\%$) vs `B05_boron1200_n12_anchor_stage1` ($k_\infty = 1.16767$, $\sum a_i = 0.07112$, $f_{\text{epi}} = 14.85\%$) — perturbed shift $\Delta k_\infty = -8{,}490\text{ pcm}$, $\Delta \sum a_i = -13.5\%$, $\Delta f_{\text{epi}} = +1.18\text{ pp}$; resume-safe `[SKIP]` verified **2/2 in 0.0 s**.
-- **Manual Colab Execution Plan (Cells 8–13):** 6 resume-safe chunks of 52–64 runs (~1.95–2.46 h each) plus 1-line status check in Cell 7.
+- **Manual Colab Execution Plan (Cells 8–13):** 6 resume-safe chunks of 52–64 runs (~1.95–2.46 h each) plus 1-line status check in Cell 7 — **ALL 360/360 NEW RUNS COMPLETE** (`15.89 h` total OpenMC wall time, median speed `16,888 hist/s`).
+
+---
+
+## 6. Stage 3A: Dataset Audit, Consolidation & Physics Scaling Analysis (COMPLETE)
+
+### 6.1 Dataset Audit & Consolidation (`scripts/compile_dataset.py`)
+- **Integrity:** **361 / 361** manifest entries present and verified (`7` clean runs + `354` poisoned runs, `3,496` absorber pins total), **0 errors, 0 warnings**, zero NaN/Inf values, exact manifest metadata/pin/seed agreement, exact guide-tube adjacency verification across all 3,496 pins, `k_inf` in `[1.00723, 1.41953]`, and `f_epi` in `[0.0545, 0.3010]`.
+- **Two-group clean-lattice agreement across all 7 clean runs (`0.625 eV` cutoff, $(n,2n)$-reduced):** `A0_clean_nominal` (`-69.3 pcm`), `B04_boron600_clean` (`-80.7 pcm`), `B05_boron1200_clean` (`-50.9 pcm`), `B06_rho045_clean` (`+48.1 pcm`), `B07_rho065_clean` (`+20.0 pcm`), `B08_rho076_clean` (`+31.5 pcm`), `B09_enr3pct_clean` (`-33.7 pcm`) — all within `±81 pcm`.
+- **Compiled artifact on Drive:** `/content/drive/MyDrive/gd_shadowing/dataset/compiled_dataset.json` (`8.34 MB`, reloads in `0.46 s`).
+
+### 6.2 True Monte Carlo Noise Floor (`A5_noise_dups`, 8 Duplicate-Seed Pairs, 87 Paired Pins)
+- **Pooled single-run per-pin RMS% noise:** **`1.160%`** vs OpenMC reported **`0.989%`** (**`1.17×`** empirical inter-batch correlation inflation; per-pair range `0.697%` at $N=2$ to `1.453%` at clustered $N=16$).
+- **Pooled single-run $k_\infty$ RMS spread:** **`42.8 pcm`** vs OpenMC reported **`65.4 pcm`** (`0.65×` ratio; median $|\Delta k_\infty| = 50.4\text{ pcm}$, max `117.8 pcm` at $N=2$, $|z_k| \le 1.30$ across all 8 pairs).
+
+### 6.3 Full 12-Regime Physics Model & $\lambda$ Scaling (`scripts/analyze_stage3a.py`)
+
+| Regime | $f_{\text{epi}}$ | $(1 - f_{\text{epi}})^2$ | $s_0$ | $\lambda_{\text{fit}}$ | Fit RMS% | $\lambda=1$ RMS% | Indep RMS% | vs $\lambda=1$ | $k_\infty$ RMS (pcm) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Nominal HFP (`train_cv`, 200 runs) | 0.1494 | 0.7236 | 0.007250 | 0.7097 | **1.91%** | 8.11% | 28.34% | 4.25× | 98.2 |
+| B01: 2 wt% $\text{Gd}_2\text{O}_3$ | 0.0617 | 0.8803 | 0.005509 | 0.8369 | **2.10%** | 4.01% | 20.06% | 1.91× | 133.9 |
+| B02: 4 wt% $\text{Gd}_2\text{O}_3$ | 0.0994 | 0.8111 | 0.006314 | 0.7554 | **1.85%** | 6.68% | 26.14% | 3.60× | 108.5 |
+| B03: 12 wt% $\text{Gd}_2\text{O}_3$ | 0.1934 | 0.6506 | 0.007804 | 0.6701 | **1.78%** | 10.02% | 25.00% | 5.62× | 303.4 |
+| B04: 600 ppm B | 0.1611 | 0.7037 | 0.006855 | 0.6979 | **1.68%** | 8.30% | 22.58% | 4.94× | 113.8 |
+| B05: 1200 ppm B | 0.1668 | 0.6941 | 0.006579 | 0.7218 | **1.89%** | 7.66% | 23.96% | 4.06× | 258.7 |
+| B06: $\text{H}_2\text{O}$ 0.45 g/cm³ | 0.2197 | 0.6089 | 0.006689 | 0.6535 | **1.84%** | 8.88% | 19.05% | 4.82× | 364.8 |
+| B07: $\text{H}_2\text{O}$ 0.65 g/cm³ | 0.1627 | 0.7011 | 0.007153 | 0.6919 | **1.64%** | 7.52% | 19.23% | 4.58× | 191.9 |
+| B08: $\text{H}_2\text{O}$ 0.76 g/cm³ | 0.1465 | 0.7284 | 0.007275 | 0.7146 | **1.94%** | 8.59% | 26.98% | 4.42× | 92.6 |
+| B09: 3.0 wt% $^{235}\text{U}$ | 0.1309 | 0.7553 | 0.009576 | 0.7863 | **2.22%** | 7.54% | 32.75% | 3.39× | 140.9 |
+| B10: 6 wt% $\text{Er}_2\text{O}_3$ | 0.2640 | 0.5417 | 0.002619 | 0.6350 | **1.71%** | 5.76% | 12.32% | 3.37× | 224.4 |
+| B11: 2 wt% $\text{B}_4\text{C}$ ($\text{Al}_2\text{O}_3$) | 0.2276 | 0.5966 | 0.005806 | 0.4369 | **1.48%** | 12.72% | 11.73% | 8.61× | 1085.0 |
+
+- **$\lambda \approx c(1 - f_{\text{epi}})^2$ scaling test:**
+  - **All 12 regimes (origin):** $c = 0.9872$, $R^2 = 0.5960$, RMSE = `0.0597` (vs blueprint $0.93$: $R^2 = 0.4114$, RMSE = `0.0721`).
+  - **10 $\text{Gd}_2\text{O}_3$ regimes:** origin $c = 0.9941$ ($R^2 = 0.6582$, RMSE = `0.0307`); affine $\lambda = 0.2391 + 0.6679(1 - f_{\text{epi}})^2$ achieves **$R^2 = 0.8671$** (RMSE = `0.0191`). Across all 11 fissile-absorber regimes (incl. $\text{Er}_2\text{O}_3$), affine gives **$R^2 = 0.8752$**.
+  - **Outlier physics (Test C):** `B11` ($\text{Al}_2\text{O}_3\text{-B}_4\text{C}$) deviates sharply downward (`-0.1520` residual; $\lambda=0.4369$; unfitted-$w$ $k_\infty$ bias `-903.4 pcm`) because replacing fissile $\text{UO}_2$ with a non-fissile rod removes local fission sources concurrently with thermal absorption. `B10` ($\text{Er}_2\text{O}_3$) deviates upward (`+0.1002` above origin, but sits cleanly on the 11-fissile affine trend) due to its gray-absorber strength ($s_0 = 0.002619$) and low-lying $^{167}\text{Er}$ resonances straddling `0.625 eV`.
+
+### 6.4 Block A Pure-Physics Extrapolation (Fitted Strictly on `train_cv` $N \le 12$)
+- **Parameters (`train_cv`, 200 runs, 1,380 pins):** $s_0 = 0.007250$, $\lambda = 0.7097$ (full 236-run Block A ref: $s_0 = 0.007246$, $\lambda = 0.7113$ — confirming zero overfitting).
+- **Zero-refit Test A ($N \in \{16, 20, 24\}$, 36 runs, 720 pins):** **`2.18%`** per-pin RMS (`+0.22%` bias) vs `10.72%` for $\lambda=1$ (**`4.93×` better**) and `45.66%` independent; unfitted-$w$ $k_\infty$ RMS = `242.8 pcm` (`-206.8 pcm` bias).
+  - By layout family on Test A: **Symmetric `1.55%`** (vs `3.96%` $\lambda=1$), **Random `1.86%`** (vs `4.62%`), **Clustered `2.89%`** (vs `17.54%` $\lambda=1$ [**`6.08×` better**], `74.99%` independent).
+  - By pin count on Test A: $N=16$: `2.04%`, $N=20$: `2.39%`, $N=24$: `2.08%`.
+
+### 6.5 Guide-Tube Heterogeneity & Spectral Hardening Residual Audit
+- **Guide-tube adjacency (homogenized kernel residual $e = (a_{\text{pred}}-a_{\text{MC}})/a_{\text{MC}}$):**
+  - **Block A combined ($n=2,100$ pins):** Orthogonal GT (`-0.24%` bias, `1.86%` RMS) and Diagonal-only GT (`-0.46%` bias, `1.85%` RMS) vs Non-adjacent (`+0.76%` bias, `2.25%` RMS; on Test A alone `+1.27%` bias, `2.56%` RMS) — a systematic `~1.0–1.6 pp` water-moderation bias swing.
+  - **Block B all 11 regimes ($n=1,309$ pins):** Orthogonal GT (`+0.13%` bias, `1.75%` RMS), Diagonal-only GT (`-0.48%` bias, `1.69%` RMS), Non-adjacent (`+0.51%` bias, `2.22%` RMS).
+- **Cluster density & local spectral hardening:** Residual magnitude $|e|$ escalates sharply with local absorber crowding and pin-level epithermal share $f_{\text{epi,pin}}$:
+  - Block A touching absorber neighbors: `0` neighbors → **`1.49%`** RMS (near MC noise floor), `1` → `1.91%`, `2` → `2.74%`, `3+` → **`3.24%`** RMS (`r(|e|, \text{shadow\_dep}) = +0.427`, `r(|e|, f_{\text{epi,pin}}) = +0.386`).
+  - Block A $f_{\text{epi,pin}}$ quartiles: Q1 (`11.9%–13.6%`) `1.30%` RMS → Q4 (`17.3%–33.1%`) `2.90%` RMS (same monotonic pattern in Block B within-regime $\Delta f_{\text{epi,pin}}$: Q1 `1.32%` → Q4 `2.40%` RMS).
+- **Stage 3A Figures on Drive (`/content/drive/MyDrive/gd_shadowing/figures/stage3a/`):** `fig1_lambda_scaling.{svg,png}`, `fig2_blockA_physics_vs_N.{svg,png}`, `fig3_gt_and_spectral_residuals.{svg,png}` (300 DPI PNG + vector SVG).
