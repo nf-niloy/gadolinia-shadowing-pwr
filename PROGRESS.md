@@ -1,7 +1,7 @@
 # Project Progress — Gadolinia Shadowing in a 17×17 PWR
 
 **Repository:** `nf-niloy/gadolinia-shadowing-pwr`  
-**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset **COMPLETE (361/361)** | Stage 3A Physics Scaling **COMPLETE** | Stage 3B Benchmarks **COMPLETE** | Stage 3C Ablation & 10k Screening **COMPLETE** | Novelty Audit **COMPLETE** | Manuscript Phase 1 Scaffold **COMPLETE**.
+**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset **COMPLETE (361/361)** | Stage 3A Physics Scaling **COMPLETE** | Stage 3B Benchmarks **COMPLETE** | Stage 3C Ablation & 10k Screening **COMPLETE** | Novelty Audit **COMPLETE** | Manuscript Phase 1 Scaffold **COMPLETE** | Manuscript Phase 2 Full Prose & Vector PDFs **COMPLETE**.
 
 ---
 
@@ -255,11 +255,11 @@ Screened 10,000 unique valid $N=16$ layouts respecting all 25 guide-tube exclusi
 
 ---
 
-## 9. Pre-Submission Novelty Audit & Manuscript Phase 1 Scaffold (COMPLETE)
+## 9. Pre-Submission Novelty Audit & Manuscript Drafting (Phases 1 & 2 COMPLETE)
 
 - **Novelty, Scoop & Literature Positioning Audit (`results/novelty_audit_report.md`):** 5-track search audit (cutoff December 2026) + independent Crossref/arXiv verification pass confirmed **zero exact scoops** across all 5 core claims and selected ***Annals of Nuclear Energy* (Elsevier)** as primary target journal.
-- **Manuscript Phase 1 (`manuscript/`):**
-  - `manuscript/scripts/generate_locked_metrics.py` & `manuscript/locked_metrics.md`: Programmatically generated single source-of-truth metric tables parsed directly from `results/stage3{a,b,c}_*.json` (zero manual transcription).
-  - `manuscript/references.bib`: 28 verified BibTeX entries (22 core references + 4 framing companions from `results/novelty_audit_report.md` + OpenMC `romano2015openmc` and ENDF/B-VIII.0 `brown2018endf`), 100% cited and syntax-validated.
-  - `manuscript/main.tex`: Complete `elsarticle` (`preprint,12pt,review` / `5p,twocolumn` toggleable) scaffold with Title, Abstract blueprint, 5 Elsevier Highlights ($\le 85$ characters each), Keywords, Sections 1–6 structured prose blueprints incorporating all 5 framing safeguards, all 7 pre-populated `booktabs` tables, and all 7 figure environments with draft captions.
-  - `manuscript/README.md`: Overleaf compilation guide and exact mapping of all 7 figures from Drive to `manuscript/figures/`.
+- **Manuscript Phase 1 (`75f1212`):** Programmatically generated `manuscript/locked_metrics.md` (`generate_locked_metrics.py`), 28-entry verified `manuscript/references.bib`, and complete `elsarticle` table/figure scaffold.
+- **Manuscript Phase 2 (Full Journal Prose, Vector PDFs & Static Consistency Audit):**
+  - `manuscript/main.tex`: Full publication-grade *Annals of Nuclear Energy* manuscript (~7,711 total words excluding tables/equations; 212-word abstract $\le 250$; 1,020-word Introduction; 5 verified Elsevier highlights `[79, 81, 81, 83, 84]` chars $\le 85$; complete two-group Green's function derivation in 13 numbered equations; full Section 3 methodology & Section 4.1–4.5 results/discussion; Section 5 limitations & Section 6 conclusions; Elsevier back-matter).
+  - **Static & Consistency Audit (100% PASS):** `28/28` BibTeX entries cited (`0` missing, `0` uncited), `51` labels / `32` refs (`0` missing), `54/54` balanced environments, `0` brace imbalance, `0` unescaped `&`/`_`, `0` stray backticks, `0` TODO/blueprint strings, `0` table column mismatches across all 7 tables, `78/78` key locked metrics verified verbatim, and all **5/5 novelty-audit framing safeguards** verified in prose.
+  - **Vector PDF Figures (Colab `rsvg-convert`):** All 7 vector `.pdf` figures exported cleanly to Google Drive `/content/drive/MyDrive/gd_shadowing/figures/manuscript_pdf/` totaling **764.0 KB (0.75 MB)** (`stage3a_fig1` 52.1 KB, `stage3a_fig2` 51.9 KB, `stage3a_fig3` 322.2 KB, `stage3b_fig1` 34.6 KB, `stage3b_fig2` 56.9 KB, `stage3b_fig3` 63.5 KB, `stage3c_fig1` 182.8 KB).
