@@ -4,6 +4,10 @@
 - `results/stage3a_physics_summary.json`
 - `results/stage3b_benchmark_summary.json`
 - `results/stage3c_ablation_screening.json`
+- `results/revision_step1_audit.json`
+- `results/revision_step2_openmc_verify.json`
+
+**Total Benchmark Scope:** `361` primary runs (`7` clean @ 4M active + `354` poisoned @ 2M active = `736M` active histories) + `13` targeted verification runs (`26M` active histories) = **`374` OpenMC runs (`762M` active histories)**.
 
 Every quantitative value in `manuscript/main.tex` must trace verbatim to a table below.
 
@@ -285,3 +289,146 @@ Every quantitative value in `manuscript/main.tex` must trace verbatim to a table
 | Worst Overall (Corner Cluster) | `unconstrained_clustered` | 0.041825 | 7432.2 | 1.33347 | 37.84% | 2/16 | 23 | 1.000 |
 | Top-25 Overall Mean (all $D_4$) | mean | 0.112559 | 20001.2 | — | 94.06% | 12.64/16 | 0.00 | 3.095 |
 | Bottom-25 Overall Mean | mean | 0.043981 | 7815.1 | — | 39.72% | 2.16/16 | 21.48 | 1.000 |
+
+## 7. Statistical, Stronger-Baseline & Physics-Consistency Audit (Revision Step 1)
+
+### 7.1 M1: Leave-One-Regime-Out (LORO) $\lambda(f_{\text{epi}})$ Scaling & Parameter Uncertainties
+
+| Subset | $n$ | Intercept $a$ [Boot 95% CI] | Slope $b$ [Boot 95% CI] | In-Sample $R^2$ | LORO $R^2$ | LORO RMSE | LORO Origin $R^2$ | LORO Origin RMSE |
+|---|---:|---|---|---:|---:|---:|---:|---:|
+| 11 Fissile Regimes | 11 | 0.2902 [0.1687, 0.3915] | 0.6002 [0.4431, 0.7684] | 0.8752 | 0.8000 | 0.0251 | 0.3749 | 0.0444 |
+| 10 Gd2O3 Regimes | 10 | 0.2391 [0.0973, 0.3610] | 0.6679 [0.4890, 0.8776] | 0.8671 | 0.8048 | 0.0232 | 0.5724 | 0.0343 |
+
+**Per-Regime Parameter Standard Errors (Gauss-Newton & Layout-Clustered) and $\mathrm{corr}(s_0, \lambda)$:**
+
+| Regime | $s_0$ | $\mathrm{SE}_{\text{GN}}(s_0)$ | $\mathrm{SE}_{\text{clus}}(s_0)$ | $\lambda$ | $\mathrm{SE}_{\text{GN}}(\lambda)$ | $\mathrm{SE}_{\text{clus}}(\lambda)$ | $\mathrm{corr}(s_0,\lambda)$ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Nominal HFP | 0.007250 | 0.000005 | 0.000006 | 0.7097 | 0.0017 | 0.0024 | +0.558 |
+| B01: 2% Gd | 0.005509 | 0.000017 | 0.000032 | 0.8369 | 0.0089 | 0.0251 | +0.665 |
+| B02: 4% Gd | 0.006314 | 0.000017 | 0.000013 | 0.7554 | 0.0060 | 0.0036 | +0.606 |
+| B03: 12% Gd | 0.007804 | 0.000021 | 0.000028 | 0.6701 | 0.0050 | 0.0033 | +0.623 |
+| B04: 600 ppm B | 0.006855 | 0.000017 | 0.000015 | 0.6979 | 0.0053 | 0.0087 | +0.643 |
+| B05: 1200 ppm B | 0.006579 | 0.000018 | 0.000023 | 0.7218 | 0.0060 | 0.0046 | +0.625 |
+| B06: H2O 0.45 | 0.006689 | 0.000020 | 0.000023 | 0.6535 | 0.0063 | 0.0077 | +0.706 |
+| B07: H2O 0.65 | 0.007153 | 0.000019 | 0.000017 | 0.6919 | 0.0060 | 0.0086 | +0.700 |
+| B08: H2O 0.76 | 0.007275 | 0.000021 | 0.000026 | 0.7146 | 0.0056 | 0.0065 | +0.617 |
+| B09: 3% U-235 | 0.009576 | 0.000034 | 0.000058 | 0.7863 | 0.0057 | 0.0079 | +0.613 |
+| B10: 6% Er2O3 | 0.002619 | 0.000006 | 0.000004 | 0.6350 | 0.0096 | 0.0150 | +0.640 |
+| B11: 2% B4C | 0.005806 | 0.000013 | 0.000015 | 0.4369 | 0.0054 | 0.0088 | +0.727 |
+
+**Strictly LORO 1-Parameter Affine-$\lambda$ OOD Transfer (Uses Anchor $f_{\text{epi}}$, NOT Zero-Shot):**
+
+| LORO Law | Model | Host-6 ($\bar\phi_2$+anchor $f_{\text{epi}}$) | Test B All-9 Pin% ($k_\infty$ pcm) | Test C Alt-2 Pin% ($k_\infty$ pcm) | All-11 OOD Pin% ($k_\infty$ pcm) |
+|---|---|---:|---:|---:|---:|
+| 10-Gd LORO | Pure Physics (1-param LORO affine) | 3.20% | 2.21% (208.5) | 3.87% (522.2) | 2.51% (265.5) |
+| 10-Gd LORO | Hybrid-GBDT (1-param LORO affine) | — | 2.03% (213.1) | 3.64% (559.0) | 2.32% (276.0) |
+| 11-Fissile LORO | Pure Physics (1-param LORO affine) | 3.29% | 2.23% (204.1) | 3.99% (519.1) | 2.55% (261.4) |
+| 11-Fissile LORO | Hybrid-GBDT (1-param LORO affine) | — | 2.02% (207.8) | 3.76% (554.5) | 2.34% (270.8) |
+
+### 7.2 M2: Stronger Baselines & Matched 2-Parameter 1-Shot Capacity
+
+**A. Empirical Free-Decay-Length Exponential Kernels vs. 2-Param Two-Group Green's Kernel:**
+
+| Kernel Variant | Params | $L_{\text{eff}}$ (cm) | $c_0$ | 5-Fold CV | Test A All | Test A Sym | Test A Rand | Test A Clus |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `exp_no_flat` | 3 | 1.485 | +0.000 | 12.14% | 17.30% | 10.21% | 11.13% | 25.88% |
+| `exp_free_flat` | 4 | 1.485 | +0.000 | 12.14% | 17.30% | 10.21% | 11.13% | 25.88% |
+| `exp_fixed_H00` | 4 | 1.486 | +1.631 | 12.18% | 17.42% | 10.83% | 11.35% | 25.77% |
+| `exp_min_dist_signed_c0` | 4 | 1.543 | -0.011 | 12.12% | 17.31% | 9.41% | 11.46% | 26.05% |
+| `exp_refl_image_sum_signed_c0` | 4 | 1.698 | -0.011 | 2.58% | 4.14% | 1.88% | 3.46% | 5.99% |
+
+**B. Direct Pure GBDT + 16 Kernel Features Control (No Multiplicative Residual):**
+
+| Control Variant | CV Pin% | Test A All% | Test A Clus% | Test B Direct% | Test C Direct% | All-11 Direct% | All-11 +1p Scale% | All-11 +2p LogLin% |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `direct_gbdt_log_a_pureHP` | 1.68% | 2.99% | 4.58% | 3.05% | 13.70% | 4.98% | 3.68% | 5.33% |
+| `direct_gbdt_log_a_hybHP` | 2.06% | 4.28% | 6.94% | 3.02% | 12.78% | 4.79% | 3.83% | 6.59% |
+| `direct_gbdt_raw_a_pureHP` | 1.69% | 3.03% | 4.68% | 3.10% | 15.48% | 5.35% | 3.73% | 5.55% |
+
+**C. Matched 2-Parameter Log-Linear 1-Shot Recalibration for Pure ML Baselines:**
+
+| Pure ML Model | Test B 1p -> 2p Pin% | Test C 1p -> 2p Pin% | All-11 1p -> 2p Pin% | All-11 2p $k_\infty$ (pcm) |
+|---|---:|---:|---:|---:|
+| `M2a_Pure_GBDT` | 5.20% -> 4.83% | 11.49% -> 6.57% | 6.34% -> 5.14% | 456.1 |
+| `M2b_Pure_MLP` | 7.38% -> 8.15% | 10.71% -> 8.23% | 7.99% -> 8.16% | 781.1 |
+| `M3_Pure_GNN` | 7.68% -> 7.83% | 12.09% -> 7.27% | 8.48% -> 7.72% | 839.1 |
+| `M4_Pure_GP` | 5.79% -> 5.20% | 14.09% -> 6.11% | 7.30% -> 5.37% | 683.2 |
+
+### 7.3 M3: Layout-Level Paired Cluster Bootstrap (10,000 Replicates) & Test A Bias Breakdown
+
+| Split | Comparison | $\Delta$ RMS (pp) | 95% Cluster CI (pp) | Perm. $p$ | Layout Wins |
+|---|---|---:|---|---:|---:|
+| 5-Fold CV (200) | `Hybrid_GBDT_minus_Physics` | -0.296 | [-0.369, -0.223] | 9.999e-05 | 136/200 |
+| 5-Fold CV (200) | `Hybrid_Ridge_minus_Physics` | -0.314 | [-0.400, -0.223] | 9.999e-05 | 120/200 |
+| 5-Fold CV (200) | `Hybrid_GBDT_minus_Hybrid_GNN` | -0.059 | [-0.127, +0.010] | 0.09979 | 117/200 |
+| 5-Fold CV (200) | `Hybrid_GBDT_minus_Hybrid_Ridge` | +0.018 | [-0.023, +0.058] | 0.4127 | 103/200 |
+| Test A All (36) | `Hybrid_GBDT_minus_Physics` | -0.214 | [-0.350, -0.064] | 0.0102 | 27/36 |
+| Test A All (36) | `Hybrid_Ridge_minus_Physics` | -0.146 | [-0.347, +0.068] | 0.2092 | 22/36 |
+| Test A All (36) | `Hybrid_GBDT_minus_Hybrid_GNN` | -0.211 | [-0.390, -0.046] | 0.028 | 21/36 |
+| Test A All (36) | `Hybrid_GBDT_minus_Hybrid_Ridge` | -0.068 | [-0.174, +0.035] | 0.2335 | 22/36 |
+| Test A Clus (12) | `Hybrid_GBDT_minus_Physics` | -0.354 | [-0.646, -0.017] | 0.05319 | 9/12 |
+| Test A Clus (12) | `Hybrid_Ridge_minus_Physics` | -0.345 | [-0.749, +0.145] | 0.1908 | 10/12 |
+| Test A Clus (12) | `Hybrid_GBDT_minus_Hybrid_GNN` | -0.548 | [-0.853, -0.297] | 0.0006999 | 11/12 |
+| Test A Clus (12) | `Hybrid_GBDT_minus_Hybrid_Ridge` | -0.010 | [-0.240, +0.203] | 0.9364 | 5/12 |
+| OOD All-11 Macro (99) | `Hybrid_GBDT_minus_Physics` | -0.241 | [-0.372, -0.120] | 0.0008999 | 60/99 |
+| OOD All-11 Macro (99) | `Hybrid_Ridge_minus_Physics` | -0.065 | [-0.267, +0.091] | 0.558 | 51/99 |
+| OOD All-11 Macro (99) | `Hybrid_GBDT_minus_Hybrid_GNN` | -0.453 | [-0.603, -0.246] | 9.999e-05 | 74/99 |
+| OOD All-11 Macro (99) | `Hybrid_GBDT_minus_Hybrid_Ridge` | -0.176 | [-0.250, -0.068] | 0.0035 | 59/99 |
+
+- **Exact-$a$ Unfitted-$w_{2\text{G}}$ Test A Baseline:** bias = **`-168.2 pcm`**, RMS = **`184.9 pcm`** (Sym `-152.5`, Rand `-122.5`, Clus `-229.6` pcm).
+
+| Model | Mean Pin Bias% | $\sum a_i$ Rel. Bias% | $k_\infty$ Bias from $\sum a_i$ (pcm) | Total $k_\infty$ Bias (pcm) | Test A Max Pin% | Test A P99% |
+|---|---:|---:|---:|---:|---:|---:|
+| M1: Pure Physics (2-param) | +0.22% | +0.060% | -38.6 | -206.8 | 8.59% | 6.44% |
+| M2a: Pure GBDT | +0.06% | -0.424% | +174.3 | +6.1 | 30.62% | 23.21% |
+| M2b: Pure MLP | +3.70% | +2.768% | -375.1 | -543.4 | 46.62% | 37.68% |
+| M3: Pure GNN (MPNN) | +0.08% | -0.311% | +131.0 | -37.3 | 35.71% | 24.84% |
+| M4: Pure GP (Matérn-2.5) | -2.48% | -2.711% | +591.4 | +423.2 | 36.17% | 24.55% |
+| M5a: Hybrid Physics+Ridge | +0.92% | +0.814% | -153.8 | -322.1 | 6.92% | 5.24% |
+| M5b: Hybrid Physics+GBDT | +0.65% | +0.550% | -106.3 | -274.5 | 7.08% | 5.56% |
+| M5c: Hybrid Physics+GNN | -0.42% | -0.427% | +53.9 | -114.3 | 10.14% | 7.58% |
+
+### 7.4 M5, M7 & M8: True Reactivity Accounting, Physics Consistency & Noise-Floor CIs
+
+| 10k Pool | $\Delta k_\infty$ Min–Max (Spread) pcm | True $\Delta\rho$ Min–Max (Spread) pcm |
+|---|---:|---:|
+| All 10,000 Layouts | 7432.2–20233.5 (12801.3) | 3959.1–11922.9 (7963.8) |
+| Exhaustive $D_4$ (2,628) | 10480.3–20233.5 (9753.2) | 5713.4–11922.9 (6209.5) |
+| Unconstrained (7,372) | 7432.2–19508.2 (12076.1) | 3959.1–11426.8 (7467.7) |
+
+- **$N=24$ Symmetric vs. Clustered Shift:** Matched pair (`A4_n24_sym_01_stage1` vs `A4_n24_clus_01_stage1`): `+7558.6 pcm` $\Delta k_\infty$ / `+5531.2 pcm` $\Delta\rho$; Mean across all 4 sym vs 4 clus $N=24$ layouts: `+11453.3 pcm` $\Delta k_\infty$ / `+7991.1 pcm` $\Delta\rho$ (envelope `+16263.7` / `+11101.0 pcm`).
+
+- **Mode Cutoff Convergence ($M=20..100$):** CV / Test A RMS = `1.999% / 2.305%` ($M=20$), `1.906% / 2.176%` ($M=40$), `1.915% / 2.176%` ($M=60$), `1.915% / 2.176%` ($M=80$), `1.915% / 2.177%` ($M=100$) — `<0.001 pp` change beyond $M=60$.
+- **Form Factor Sensitivity (Disk $2J_1(qr)/qr$ vs Ring $J_0(qr)$):** $M=60$ CV `1.915%` vs `1.924%`, Test A `2.176%` vs `2.173%` ($M=100$ ring: `2.164%`, $\le 0.012$ pp).
+- **Positivity & Conditioning:** Across all 354 poisoned runs: $\lambda_{\min} = 0.792$, $\kappa_{\max} = 3.50$, $\min a_i = 0.001497$ (100% positive). Across all 10,000 screened $N=16$ layouts: $\lambda_{\min} = 0.803$, $\kappa_{\max} = 3.46$, $\min a_{\text{hyb}} = 0.001846$ (100% positive).
+- **Clean Pin Power Spread (Nominal):** $p_i \in [0.9239, 1.0745]$ (CV = `4.18%`).
+- **Two-Group Thermal vs Epithermal Worth Split (Nominal):** $w_1 = 1.4071$, $w_2 = 1.7770$ ($w_1/w_2 = 0.7919$). Exact-$a$ Test A bias: $w_2$-only = `-168.3 pcm`, $w_1+w_2$ = `+459.5 pcm`; B11 $\text{B}_4\text{C}$: $w_2$-only = `-907.5 pcm`, $w_1+w_2$ = `-393.7 pcm`.
+- **Noise-Floor & EVR 95% CIs (Pair-Cluster Bootstrap / $\chi^2$):** Pin noise floor `1.1602%` (pair-cluster CI `[0.95%, 1.33%]`, $\chi^2$ CI `[1.01%, 1.36%]`); inflation ratio `1.17x` (pair-cluster CI `[1.02x, 1.29x]`); EVR%: CV Hybrid-GBDT **`45.1%`** (`[37.9%, 55.1%]`), CV Hybrid-Ridge **`47.5%`** (`[40.0%, 58.1%]`), Test A Hybrid-GBDT **`26.1%`** (`[23.1%, 29.8%]`).
+
+## 8. Targeted OpenMC Verification Runs (Revision Step 2: 13 Runs, 26M Active Histories)
+
+### 8.1 Part A (M4): OpenMC Verification of 6 Screened $N=16$ Extremes & Top-End Layouts (`V01`–`V06`)
+
+| Run ID | Role | MC $k_\infty \pm \sigma$ | MC $\Delta k_\infty$ (pcm) | Hyb $\Delta k_\infty$ (pcm) | MC $\Delta\rho$ (pcm) | Hyb $\Delta\rho$ (pcm) | Phys Pin% | Hyb Pin% |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `V01_screen_top1_D4` | Rank #1 overall (Best D4) | 1.20651 ± 65.3 | 20128.2 | 20233.5 | 11850.5 | 11922.9 | 1.46% | 1.35% |
+| `V02_screen_top2_D4` | Rank #2 overall (D4) | 1.20760 ± 62.5 | 20018.7 | 20216.0 | 11775.4 | 11910.9 | 1.48% | 1.43% |
+| `V03_screen_top3_D4` | Rank #3 overall (D4) | 1.20831 ± 59.3 | 19947.9 | 20206.8 | 11726.8 | 11904.6 | 1.47% | 1.34% |
+| `V04_screen_best_nonD4` | Best unconstrained (non-D4) | 1.21356 ± 64.5 | 19422.6 | 19508.2 | 11368.6 | 11426.8 | 1.37% | 1.34% |
+| `V05_screen_worst_D4` | Worst D4 layout | 1.30174 ± 71.3 | 10604.5 | 10480.8 | 5786.7 | 5713.7 | 3.36% | 2.59% |
+| `V06_screen_worst_cluster` | Worst overall 4x4 corner cluster | 1.33610 ± 64.3 | 7168.9 | 7432.0 | 3811.3 | 3959.0 | 2.95% | 2.27% |
+
+- **Pooled (6 layouts, 96 pins):** Hybrid-GBDT Pin RMS **`1.79%`** (max `4.64%`, $\Delta\rho$ RMS `119.5` pcm, $k_\infty$ RMS `186.6` pcm, $\rho(k_\infty) = 1.0000$, $\rho(W) = 0.9429$) vs. Pure Physics **`2.17%`** (max `8.50%`, $\Delta\rho$ RMS `125.0` pcm, $\rho(k_\infty) = 0.9429$, $\rho(W) = 0.8286$).
+- **Verified Envelope (`V01` vs `V06`):** OpenMC $\Delta k_\infty$ spread **`12959.3 pcm`** vs Hybrid-GBDT `12801.5 pcm` (`-1.2%`); OpenMC true reactivity $\Delta\rho$ spread **`8039.2 pcm`** vs Hybrid-GBDT `7963.9 pcm` (`-0.94%`).
+- **Top-4 Discrimination:** `V01–V03` ($D_4$ plateau) differ by `71–180 pcm` (`0.82–2.04 sigma` in $k_\infty$), whereas all three beat `V04` (best non-$D_4$) by **`+525` to `+705 pcm`** $\Delta k_\infty$ (`+5.99` to `+7.68 sigma`; `V01 - V04` $\Delta\rho = +481.9$ pcm MC vs `+496.1` pcm Hyb).
+
+### 8.2 Part B (M6): Causal Fissile-$^{10}\text{B}$ Control (`V07`–`V10`) & Non-Fissile 5 wt% $\text{B}_4\text{C}$ (`V11`–`V13`)
+
+| Regime Subset | Runs | $f_{\text{epi}}$ | $s_0$ | $\lambda_{\text{fit}} \pm \mathrm{SE}_{\text{GN}}$ | Eq.(18) Resid. | Fit Pin% | Exact-$a$ $w_2$ Bias (pcm) | 1-Shot Phys% / Hyb-GBDT% |
+|---|---:|---:|---:|---|---:|---:|---:|---:|
+| B1: Fissile $\text{UO}_2$ + matched $^{10}\text{B}$ (900 K) | 4 | 0.2482 | 0.004997 | 0.6704 ± 0.0068 | +0.0410 | 1.06% | -79.6 | 1.17% / 1.94% |
+| B11 ref. (matched 4): Non-fissile $\text{Al}_2\text{O}_3$–2% $\text{B}_4\text{C}$ | 4 | 0.2269 | 0.005825 | 0.4456 ± 0.0073 | -0.2033 | 1.39% | -1217.4 | 1.56% / 1.99% |
+| B11 ref. (all 10): Non-fissile $\text{Al}_2\text{O}_3$–2% $\text{B}_4\text{C}$ | 10 | 0.2276 | 0.005806 | 0.4369 ± 0.0054 | -0.2114 | 1.48% | -907.5 | 1.64% / 1.71% |
+| B2: Non-fissile $\text{Al}_2\text{O}_3$–5% $\text{B}_4\text{C}$ (600 K) | 3 | 0.3352 | 0.008794 | 0.5287 ± 0.0078 | -0.0268 | 1.99% | -1990.6 | 2.31% / 3.28% |
+
+- **Causal Effect (`B1 - B11` matched-4 at exact $^{10}\text{B}$ parity, rel. diff `0.00e+00`):** $\Delta\lambda = \mathbf{+0.2248}$ (`> 22 sigma`) and $\Delta(w_2\text{ bias}) = \mathbf{+1137.8\text{ pcm}}$ (`-1,217.4 -> -79.6 pcm`).

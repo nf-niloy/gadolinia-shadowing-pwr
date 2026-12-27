@@ -171,37 +171,41 @@ def export_graphical_abstract(
         s=22.0, color="#1E3A5F", edgecolor="white", marker="o", linewidths=0.55, zorder=4,
     )
 
-    # --- Step 2 visual: Compact comparison bars (Test A pin RMS%) ---
-    ax2 = fig.add_axes([0.380, 0.235, 0.244, 0.505])
+    # --- Step 2 visual: Compact comparison bars (Extrapolation pin RMS%) ---
+    ax2 = fig.add_axes([0.376, 0.235, 0.252, 0.505])
     cats = ["Pure\nML", "Hyb.\nGNN", "Pure\nPhys", "Hyb.\nGBDT"]
     vals = [6.62, 2.37, 2.18, 1.96]
     cols = ["#C85A32", "#7C8FA1", "#1E3A5F", "#1F7A78"]
     xpos = np.arange(len(cats))
     ax2.axhspan(0.0, MC_NOISE_FLOOR_PCT, color="#DCE3EA", alpha=0.55, zorder=1)
     ax2.axhline(MC_NOISE_FLOOR_PCT, color="#4D5D6C", ls=":", lw=0.95, zorder=2)
-    bars = ax2.bar(xpos, vals, width=0.56, color=cols, edgecolor="white", lw=0.6, zorder=3)
+    bars = ax2.bar(xpos, vals, width=0.54, color=cols, edgecolor="white", lw=0.6, zorder=3)
     for b, v in zip(bars, vals):
         ax2.text(
-            b.get_x() + b.get_width() / 2.0, v + 0.25, f"{v:.1f}%",
-            ha="center", va="bottom", fontsize=6.9, fontweight="bold", color="#222C36",
+            b.get_x() + b.get_width() / 2.0, v + 0.28, f"{v:.2f}%",
+            ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#222C36",
         )
-    ax2.text(3.38, MC_NOISE_FLOOR_PCT, "MC\n1.16%", ha="left", va="center", fontsize=6.0, color="#4D5D6C", fontweight="bold")
-    ax2.set_xlim(-0.55, 4.15)
+    ax2.text(
+        3.52, MC_NOISE_FLOOR_PCT, "MC\n1.16%",
+        ha="left", va="center", fontsize=5.8, color="#4D5D6C", fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.85),
+    )
+    ax2.set_xlim(-0.55, 4.45)
     ax2.set_xticks(xpos)
-    ax2.set_xticklabels(cats, fontsize=6.7)
+    ax2.set_xticklabels(cats, fontsize=6.6)
     ax2.set_yticks([])
-    ax2.set_ylim(0.0, 8.2)
+    ax2.set_ylim(0.0, 8.3)
     ax2.spines["left"].set_visible(False)
     ax2.spines["bottom"].set_color("#8A99A8")
     ax2.tick_params(axis="x", length=0, pad=3)
 
-    # --- Step 3 visual: Stylized worth envelope & D4 optimum peak ---
-    ax3 = fig.add_axes([0.715, 0.235, 0.240, 0.505])
-    xg = np.linspace(7.0, 20.8, 300)
-    # Stylized bimodal envelope matching clustered tail (7.4k) -> random bulk (17.5k) -> D4 peak (20.2k)
-    y_clus = 0.28 * np.exp(-0.5 * ((xg - 11.2) / 1.85) ** 2)
-    y_bulk = 0.72 * np.exp(-0.5 * ((xg - 17.4) / 1.25) ** 2)
-    y_d4 = 0.96 * np.exp(-0.5 * ((xg - 19.3) / 0.62) ** 2)
+    # --- Step 3 visual: Stylized true reactivity envelope (Delta rho) & D4 peak ---
+    ax3 = fig.add_axes([0.713, 0.235, 0.244, 0.505])
+    xg = np.linspace(3.4, 12.4, 300)
+    # Stylized envelope in true reactivity Delta rho (pcm): clustered tail (3.8k) -> random (10.4k) -> D4 peak (11.9k)
+    y_clus = 0.28 * np.exp(-0.5 * ((xg - 6.0) / 1.10) ** 2)
+    y_bulk = 0.72 * np.exp(-0.5 * ((xg - 10.1) / 0.80) ** 2)
+    y_d4 = 0.96 * np.exp(-0.5 * ((xg - 11.35) / 0.38) ** 2)
     ax3.fill_between(xg, 0, y_clus, color="#C85A32", alpha=0.35, zorder=2)
     ax3.plot(xg, y_clus, color="#C85A32", lw=1.0, zorder=3)
     ax3.fill_between(xg, 0, y_bulk, color="#7C8FA1", alpha=0.32, zorder=3)
@@ -209,23 +213,30 @@ def export_graphical_abstract(
     ax3.fill_between(xg, 0, y_d4, color="#1F7A78", alpha=0.45, zorder=4)
     ax3.plot(xg, y_d4, color="#1B6B68", lw=1.2, zorder=5)
 
-    ax3.axvline(7.43, ymin=0.0, ymax=0.72, color="#B34722", ls="--", lw=0.95, zorder=6)
-    ax3.axvline(20.23, ymin=0.0, ymax=0.88, color="#1B6B68", ls="--", lw=0.95, zorder=6)
+    ax3.axvline(3.96, ymin=0.0, ymax=0.70, color="#B34722", ls="--", lw=0.95, zorder=6)
+    ax3.axvline(11.92, ymin=0.0, ymax=0.86, color="#1B6B68", ls="--", lw=0.95, zorder=6)
     span_arr = FancyArrowPatch(
-        (7.55, 0.68), (20.10, 0.68),
-        arrowstyle="<->,head_length=3.5,head_width=2.2",
+        (4.06, 0.66), (11.82, 0.66),
+        arrowstyle="<->,head_length=3.4,head_width=2.1",
         color="#222C36", lw=0.85, zorder=7,
     )
     ax3.add_patch(span_arr)
-    ax3.text(13.8, 0.74, "12,801 pcm", ha="center", va="bottom", fontsize=6.9, fontweight="bold", color="#222C36")
-    ax3.text(7.55, 0.04, "7.4k", ha="left", va="bottom", fontsize=6.3, color="#9C2D12", fontweight="bold")
-    ax3.text(20.1, 0.94, r"$D_4$ 20.2k", ha="right", va="bottom", fontsize=6.5, color="#155432", fontweight="bold")
+    ax3.text(
+        7.94, 0.72, r"8.0k pcm $\Delta\rho$",
+        ha="center", va="bottom", fontsize=6.7, fontweight="bold", color="#222C36",
+    )
+    ax3.text(
+        7.94, 0.56, r"(12.8k $\Delta k_\infty$)",
+        ha="center", va="top", fontsize=5.8, color="#4D5D6C",
+    )
+    ax3.text(4.10, 0.04, "4.0k", ha="left", va="bottom", fontsize=6.1, color="#9C2D12", fontweight="bold")
+    ax3.text(11.82, 0.94, r"$D_4$ 11.9k", ha="right", va="bottom", fontsize=6.3, color="#155432", fontweight="bold")
 
-    ax3.set_xlim(6.8, 21.0)
-    ax3.set_ylim(0.0, 1.15)
-    ax3.set_xticks([8, 14, 20])
-    ax3.set_xticklabels(["8k", "14k", "20k"], fontsize=6.6)
-    ax3.set_xlabel(r"$\Delta k_\infty$ worth (pcm)", fontsize=6.8, labelpad=1.5)
+    ax3.set_xlim(3.3, 12.5)
+    ax3.set_ylim(0.0, 1.16)
+    ax3.set_xticks([4, 8, 12])
+    ax3.set_xticklabels(["4k", "8k", "12k"], fontsize=6.5)
+    ax3.set_xlabel(r"Reactivity worth $\Delta\rho$ (pcm)", fontsize=6.7, labelpad=1.5)
     ax3.set_yticks([])
     ax3.spines["left"].set_visible(False)
     ax3.spines["bottom"].set_color("#8A99A8")
@@ -237,55 +248,47 @@ def export_graphical_abstract(
 # =============================================================================
 # 2. Stage 3A Figures (1, 2, 3) — Native Matplotlib PDFs
 # =============================================================================
-def export_stage3a_fig1(s3a: dict, out_dir: str) -> str:
-    set_native_pdf_style(base_font=9.2)
+def export_stage3a_fig1(s3a: dict, r1: dict, r2: dict, out_dir: str) -> str:
+    set_native_pdf_style(base_font=9.0)
     regime_rows = s3a["regimes_12"]
-    scaling_all12 = s3a["lambda_scaling"]["all_12_regimes"]
-    scaling_fiss11 = s3a["lambda_scaling"].get("fissile_11_regimes")
-    scaling_gd10 = s3a["lambda_scaling"]["gd_10_regimes"]
+    scaling_fiss11 = s3a["lambda_scaling"]["fissile_11_regimes"]
+    loro_f11 = r1["M1_loro_lambda_and_uncertainty"]["loro_11_fissile"]
+    pb = r2["part_b_causal_b4c_verification"]
+    b1 = pb["B1_fissile_UO2_matchedB10"]
+    b2 = pb["B2_nonfissile_Al2O3_5wtB4C"]
 
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(11.4, 4.7), gridspec_kw={"width_ratios": [1.38, 1.0], "wspace": 0.30}
+        1, 2, figsize=(11.6, 4.9), gridspec_kw={"width_ratios": [1.40, 1.0], "wspace": 0.30}
     )
 
     cat_style = {
-        "Nominal":       ("#1E3A5F", "D", 72),
-        "Gd wt%":        ("#1F7A78", "o", 60),
-        "Soluble B":     ("#3A8DA8", "s", 58),
-        "H2O density":   ("#C98A2E", "^", 66),
-        "Enrichment":    ("#6D4C7D", "P", 74),
+        "Nominal":       ("#1E3A5F", "D", 70),
+        "Gd wt%":        ("#1F7A78", "o", 58),
+        "Soluble B":     ("#3A8DA8", "s", 56),
+        "H2O density":   ("#C98A2E", "^", 64),
+        "Enrichment":    ("#6D4C7D", "P", 70),
         "Alt. absorber": ("#C85A32", "*", 130),
     }
 
-    x_min, x_max = 0.48, 0.94
+    x_min, x_max = 0.40, 0.94
     x_line = np.linspace(x_min, x_max, 200)
 
-    c_all = scaling_all12["origin_fit"]["prefactor_c"]
-    r2_all = scaling_all12["origin_fit"]["r2"]
+    a_f = scaling_fiss11["affine_fit"]["intercept"]
+    b_f = scaling_fiss11["affine_fit"]["slope"]
+    r2_f = scaling_fiss11["affine_fit"]["r2"]
+    loro_r2_f = loro_f11["loro_affine"]["r2"]
+    c_f = scaling_fiss11["origin_fit"]["prefactor_c"]
+    loro_r2_o = loro_f11["loro_origin"]["r2"]
 
     ax1.plot(
-        x_line, c_all * x_line, color="#1E3A5F", lw=1.7, ls="-",
-        label=rf"All 12: ${c_all:.3f}(1-f)^2$ ($R^2={r2_all:.3f}$)",
+        x_line, a_f + b_f * x_line, color="#1F7A78", lw=1.9, ls="-",
+        label=rf"11-fissile affine: ${a_f:.2f}+{b_f:.2f}(1-f)^2$" + "\n" + rf"  ($R^2={r2_f:.3f}$, LORO $R^2={loro_r2_f:.3f}$)",
+        zorder=3,
     )
-    if scaling_fiss11 is not None:
-        a_f = scaling_fiss11["affine_fit"]["intercept"]
-        b_f = scaling_fiss11["affine_fit"]["slope"]
-        r2_f = scaling_fiss11["affine_fit"]["r2"]
-        ax1.plot(
-            x_line, a_f + b_f * x_line, color="#1F7A78", lw=1.6, ls="--",
-            label=rf"11 fissile: ${a_f:.2f}+{b_f:.2f}(1-f)^2$ ($R^2={r2_f:.3f}$)",
-        )
-    else:
-        a_gd = scaling_gd10["affine_fit"]["intercept"]
-        b_gd = scaling_gd10["affine_fit"]["slope"]
-        r2_gd = scaling_gd10["affine_fit"]["r2"]
-        ax1.plot(
-            x_line, a_gd + b_gd * x_line, color="#1F7A78", lw=1.6, ls="--",
-            label=rf"10 Gd: ${a_gd:.2f}+{b_gd:.2f}(1-f)^2$ ($R^2={r2_gd:.3f}$)",
-        )
     ax1.plot(
-        x_line, 0.93 * x_line, color="#7A8694", lw=1.2, ls=":",
-        label=r"294 K ref.: $0.930(1-f)^2$",
+        x_line, c_f * x_line, color="#7A8694", lw=1.35, ls="--",
+        label=rf"Through-origin: ${c_f:.3f}(1-f)^2$ (LORO $R^2={loro_r2_o:.3f}$)",
+        zorder=2,
     )
 
     short_names = {
@@ -300,7 +303,7 @@ def export_stage3a_fig1(s3a: dict, out_dir: str) -> str:
         "rho076": r"0.76 g/cm$^3$",
         "enr3pct": "3% U",
         "erbia6pct": r"Er$_2$O$_3$ (6%)",
-        "b4c2pct": r"B$_4$C (2%)",
+        "b4c2pct": r"B$_4$C (2%, non-fiss.)",
     }
     cat_legend = {
         "Nominal": "Nominal",
@@ -308,7 +311,7 @@ def export_stage3a_fig1(s3a: dict, out_dir: str) -> str:
         "Soluble B": "Soluble B",
         "H2O density": r"H$_2$O density",
         "Enrichment": "Enrichment",
-        "Alt. absorber": "Alt. absorber",
+        "Alt. absorber": "Alt. absorber (primary)",
     }
 
     plotted_cats = set()
@@ -321,19 +324,46 @@ def export_stage3a_fig1(s3a: dict, out_dir: str) -> str:
         plotted_cats.add(cat)
         ax1.scatter(xi, yi, c=col, marker=mk, s=sz, edgecolors="white", linewidths=0.7, zorder=5, label=lbl)
 
+    # Overlay causal verification points B1 (fissile UO2 + matched B10) and B2 (non-fissile 5% B4C)
+    x_b1, y_b1 = float(b1["x_one_minus_f_sq"]), float(b1["physics_fit"]["lambda"])
+    x_b2, y_b2 = float(b2["x_one_minus_f_sq"]), float(b2["physics_fit"]["lambda"])
+    ax1.scatter(
+        x_b1, y_b1, c="#0072B2", marker="v", s=92, edgecolors="#102540", linewidths=0.9, zorder=7,
+        label=r"Causal control: UO$_2$+$^{10}$B (fissile)",
+    )
+    ax1.scatter(
+        x_b2, y_b2, c="#9C2D12", marker="X", s=82, edgecolors="white", linewidths=0.7, zorder=7,
+        label=r"5% B$_4$C (Al$_2$O$_3$, non-fissile)",
+    )
+
+    # Causal jump arrow from B11 (2% B4C) to B1 (fissile UO2 + matched B10)
+    b11_row = [r for r in regime_rows if r["condition_id"] == "b4c2pct"][0]
+    x_b11, y_b11 = (1.0 - b11_row["f_epi"]) ** 2, b11_row["lambda_fit"]
+    ax1.annotate(
+        "", xy=(x_b1, y_b1 - 0.015), xytext=(x_b11, y_b11 + 0.015),
+        arrowprops=dict(arrowstyle="-|>,head_length=0.55,head_width=0.32", color="#0072B2", lw=1.35, ls="-"),
+        zorder=6,
+    )
+    ax1.text(
+        0.558, 0.545, r"Restore UO$_2$" + "\n" + r"$\Delta\lambda=+0.225$",
+        ha="right", va="center", fontsize=7.0, fontweight="bold", color="#005282",
+        bbox=dict(boxstyle="round,pad=0.20", fc="#F2F7FB", ec="#A8C8E0", lw=0.6),
+        zorder=6,
+    )
+
     label_xy = {
-        "erbia6pct":   (0.492, 0.688),
-        "b4c2pct":     (0.625, 0.435),
-        "rho045":      (0.618, 0.578),
-        "gd12pct":     (0.680, 0.612),
-        "boron1200":   (0.612, 0.742),
-        "boron600":    (0.760, 0.665),
-        "rho065":      (0.752, 0.625),
-        "nominal_hfp": (0.768, 0.700),
-        "rho076":      (0.818, 0.720),
-        "enr3pct":     (0.735, 0.822),
-        "gd4pct":      (0.848, 0.758),
-        "gd2pct":      (0.875, 0.872),
+        "erbia6pct":   (0.415, 0.655),
+        "b4c2pct":     (0.640, 0.432),
+        "rho045":      (0.645, 0.570),
+        "gd12pct":     (0.695, 0.608),
+        "boron1200":   (0.625, 0.748),
+        "boron600":    (0.768, 0.662),
+        "rho065":      (0.758, 0.620),
+        "nominal_hfp": (0.785, 0.700),
+        "rho076":      (0.830, 0.722),
+        "enr3pct":     (0.742, 0.822),
+        "gd4pct":      (0.855, 0.760),
+        "gd2pct":      (0.862, 0.878),
     }
     for r in regime_rows:
         xi = (1.0 - r["f_epi"]) ** 2
@@ -343,45 +373,68 @@ def export_stage3a_fig1(s3a: dict, out_dir: str) -> str:
         ax1.annotate(
             short_names[r["condition_id"]],
             xy=(xi, yi), xytext=(tx, ty), textcoords="data",
-            ha=ha, va="center", fontsize=7.6, color="#222C36",
-            arrowprops={"arrowstyle": "-", "color": "#9BA6B2", "lw": 0.7, "shrinkA": 2, "shrinkB": 4},
+            ha=ha, va="center", fontsize=7.3, color="#222C36",
+            arrowprops={"arrowstyle": "-", "color": "#9BA6B2", "lw": 0.65, "shrinkA": 2, "shrinkB": 4},
             zorder=6,
         )
+    ax1.annotate(
+        r"UO$_2$+$^{10}$B (fissile)",
+        xy=(x_b1, y_b1), xytext=(0.485, 0.715), textcoords="data",
+        ha="left", va="center", fontsize=7.3, fontweight="bold", color="#005282",
+        arrowprops={"arrowstyle": "-", "color": "#0072B2", "lw": 0.75, "shrinkA": 2, "shrinkB": 4},
+        zorder=8,
+    )
+    ax1.annotate(
+        r"5% B$_4$C (non-fiss.)",
+        xy=(x_b2, y_b2), xytext=(0.415, 0.465), textcoords="data",
+        ha="left", va="center", fontsize=7.3, fontweight="bold", color="#9C2D12",
+        arrowprops={"arrowstyle": "-", "color": "#9C2D12", "lw": 0.75, "shrinkA": 2, "shrinkB": 4},
+        zorder=8,
+    )
 
     ax1.set_xlabel(r"$(1 - f_{\mathrm{epi}})^2$  (thermal-only coupling factor)")
     ax1.set_ylabel(r"Fitted shadowing strength $\lambda$")
     ax1.set_xlim(x_min, x_max)
-    ax1.set_ylim(0.40, 0.96)
+    ax1.set_ylim(0.39, 0.96)
     ax1.grid(True, alpha=0.22, lw=0.6)
     ax1.legend(
         loc="upper left", frameon=True, facecolor="#FAFBFD", edgecolor="#D5DCE2",
-        ncol=1, fontsize=6.6, handlelength=1.9, borderpad=0.38, labelspacing=0.24,
+        ncol=1, fontsize=6.1, handlelength=1.7, borderpad=0.35, labelspacing=0.22,
     )
-    ax1.text(-0.12, 1.04, "a", transform=ax1.transAxes, fontsize=12, fontweight="bold", va="top")
+    ax1.text(-0.11, 1.04, "a", transform=ax1.transAxes, fontsize=12, fontweight="bold", va="top")
 
-    res_map = {rr["condition_id"]: rr["resid_origin"] for rr in scaling_all12["residuals"]}
-    y_pos = np.arange(len(regime_rows))
-    res_vals = [res_map[r["condition_id"]] for r in regime_rows]
-    bar_cols = [cat_style[r["category"]][0] for r in regime_rows]
-    y_labels = [short_names[r["condition_id"]] for r in regime_rows]
+    # Panel b: Residuals against the 11-fissile affine law (including B1 and B2)
+    b_rows = []
+    for r in regime_rows:
+        xi = (1.0 - r["f_epi"]) ** 2
+        res_aff = r["lambda_fit"] - (a_f + b_f * xi)
+        b_rows.append((short_names[r["condition_id"]], res_aff, cat_style[r["category"]][0]))
+    b_rows.append((r"UO$_2$+$^{10}$B (fiss.)", float(b1["affine_law_comparison"]["resid_vs_11fissile_eq18"]), "#0072B2"))
+    b_rows.append((r"5% B$_4$C (non-fiss.)", float(b2["affine_law_comparison"]["resid_vs_11fissile_eq18"]), "#9C2D12"))
+
+    y_pos = np.arange(len(b_rows))
+    res_vals = [row[1] for row in b_rows]
+    bar_cols = [row[2] for row in b_rows]
+    y_labels = [row[0] for row in b_rows]
 
     ax2.axvline(0.0, color="#4D5D6C", lw=0.9, ls="--", zorder=2)
     ax2.barh(y_pos, res_vals, color=bar_cols, alpha=0.88, height=0.66, edgecolor="white", linewidth=0.5, zorder=3)
+    ax2.axhline(11.5, color="#8A99A8", lw=0.75, ls=":", zorder=2)
     ax2.set_yticks(y_pos)
-    ax2.set_yticklabels(y_labels, fontsize=8.2)
+    ax2.set_yticklabels(y_labels, fontsize=7.6)
     ax2.invert_yaxis()
-    ax2.set_xlabel(rf"Residual $\lambda_{{\mathrm{{fit}}}} - {c_all:.3f}(1 - f_{{\mathrm{{epi}}}})^2$")
+    ax2.set_xlabel(r"Residual $\lambda_{\mathrm{fit}} - \hat{\lambda}_{\mathrm{affine}}$ (11-fissile law)")
     ax2.grid(True, axis="x", alpha=0.22, lw=0.6)
 
-    lim = max(0.08, float(np.max(np.abs(res_vals))) * 1.38)
-    ax2.set_xlim(-lim, lim)
+    lim = max(0.10, float(np.max(np.abs(res_vals))) * 1.38)
+    ax2.set_xlim(-lim, lim * 0.62)
     for idx, val in enumerate(res_vals):
         v_disp = 0.0 if abs(val) < 5e-4 else val
         lbl_str = "0.000" if v_disp == 0.0 else f"{v_disp:+.3f}"
         ha = "left" if val >= 0 else "right"
-        pad = 0.005 if val >= 0 else -0.005
-        ax2.text(val + pad, idx, lbl_str, va="center", ha=ha, fontsize=7.5, color="#2B3640")
-    ax2.text(-0.22, 1.04, "b", transform=ax2.transAxes, fontsize=12, fontweight="bold", va="top")
+        pad = 0.006 if val >= 0 else -0.006
+        ax2.text(val + pad, idx, lbl_str, va="center", ha=ha, fontsize=7.1, color="#2B3640")
+    ax2.text(-0.24, 1.04, "b", transform=ax2.transAxes, fontsize=12, fontweight="bold", va="top")
 
     return save_native_pdf(fig, out_dir, "stage3a_fig1_lambda_scaling.pdf")
 
@@ -410,12 +463,12 @@ def export_stage3a_fig2(s3a: dict, out_dir: str) -> str:
                 label=f"Pooled MC noise floor ({noise_pooled:.2f}%)")
     ax1.axhline(noise_pooled, color="#5A6572", lw=1.0, ls="--", zorder=2)
     ax1.plot(n_noise, v_noise, color="#5A6572", lw=0.9, ls=":", marker="x", ms=4.5, alpha=0.85,
-             label="A5 duplicate-seed noise by $N$")
+             label="Duplicate-seed noise by $N$")
 
     ax1.axvline(12.5, color="#8A96A3", lw=1.0, ls="-.", zorder=2)
-    ax1.text(6.5, 0.98, r"Train/CV ($N \leq 12$)", transform=ax1.get_xaxis_transform(),
+    ax1.text(6.5, 0.98, r"Training set ($N \leq 12$)", transform=ax1.get_xaxis_transform(),
              ha="center", va="top", fontsize=8.3, color="#4D5D6C")
-    ax1.text(19.0, 0.98, r"Zero-refit Test A ($N \geq 16$)", transform=ax1.get_xaxis_transform(),
+    ax1.text(19.0, 0.98, r"Zero-refit extrap. ($N \geq 16$)", transform=ax1.get_xaxis_transform(),
              ha="center", va="top", fontsize=8.3, color="#1E3A5F", fontweight="bold")
 
     ax1.plot(Ns, rms_ind, color="#C85A32", lw=1.6, ls=":", marker="^", ms=5.5, mfc="white", mew=1.2,
@@ -601,9 +654,9 @@ MODEL_STYLES = {
     "M2b_Pure_MLP":      {"label": "M2b: Pure MLP",              "color": "#E69F00", "marker": "^", "ls": "--"},
     "M3_Pure_GNN":       {"label": "M3: Pure GNN (MPNN)",        "color": "#CC79A7", "marker": "D", "ls": "-."},
     "M4_Pure_GP":        {"label": "M4: Pure GP (Matern-2.5)",   "color": "#56B4E9", "marker": "v", "ls": ":"},
-    "M5a_Hybrid_Ridge":  {"label": "M5a: Hybrid Physics+Ridge",  "color": "#009E73", "marker": "P", "ls": "-"},
-    "M5b_Hybrid_GBDT":   {"label": "M5b: Hybrid Physics+GBDT",   "color": "#2E8B57", "marker": "X", "ls": "-"},
-    "M5c_Hybrid_GNN":    {"label": "M5c: Hybrid Physics+GNN",    "color": "#0072B2", "marker": "*", "ls": "-"},
+    "M5a_Hybrid_Ridge":  {"label": "M5a: Hybrid-Ridge",          "color": "#009E73", "marker": "P", "ls": "-"},
+    "M5b_Hybrid_GBDT":   {"label": "M5b: Hybrid-GBDT",           "color": "#2E8B57", "marker": "X", "ls": "-"},
+    "M5c_Hybrid_GNN":    {"label": "M5c: Hybrid-GNN",            "color": "#0072B2", "marker": "*", "ls": "-"},
 }
 
 
@@ -804,7 +857,7 @@ def export_stage3b_fig3(s3b: dict, out_dir: str) -> str:
         ("M2a_Pure_GBDT",   "Pure GBDT (0-shot)",                         "#D55E00"),
         ("M3_Pure_GNN",     "Pure GNN (0-shot)",                          "#CC79A7"),
         ("M1_Physics_phi2", r"Pure Physics (0-shot, clean $\bar{\phi}_2$)", "#1E3A5F"),
-        ("M5b_Hybrid_GBDT", "Hybrid Physics+GBDT (0-shot, frozen ML)",    "#2E8B57"),
+        ("M5b_Hybrid_GBDT", "Hybrid-GBDT (0-shot, frozen ML)",            "#2E8B57"),
     ]
     ax1.axhspan(0.0, MC_NOISE_FLOOR_PCT, color="#DCE3EA", alpha=0.55, zorder=1)
     ax1.axhline(MC_NOISE_FLOOR_PCT, color="#4D5D6C", ls=":", lw=1.1, label="MC noise floor (1.16%)", zorder=2)
@@ -899,6 +952,7 @@ def draw_mini_assembly(
 
 def export_stage3c_fig1(
     s3c: dict,
+    r2: dict,
     plot_arrays: dict,
     fuel_pins: Sequence[Sequence[int]],
     guide_tubes: Sequence[Sequence[int]],
@@ -907,14 +961,17 @@ def export_stage3c_fig1(
     set_native_pdf_style(base_font=8.5)
     ablation_summary = s3c["task1_ablation"]
     screening_summary = s3c["task2b_10k_screening"]
+    pa = r2["part_a_screening_verification"]
+    v01 = [x for x in pa["per_layout"] if x["run_id"] == "V01_screen_top1_D4"][0]
+    v06 = [x for x in pa["per_layout"] if x["run_id"] == "V06_screen_worst_cluster"][0]
 
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(12.4, 5.0), gridspec_kw={"width_ratios": [1.06, 1.14], "wspace": 0.24}
+        1, 2, figsize=(12.4, 5.15), gridspec_kw={"width_ratios": [1.04, 1.16], "wspace": 0.24}
     )
 
     subs = ablation_summary["subsets"]
     eval_groups = [
-        ("In-Dist\n5-Fold CV",             lambda d: d["cv_pin_rms_pct"]),
+        ("In-Dist.\n5-Fold CV",            lambda d: d["cv_pin_rms_pct"]),
         ("Test A\nAll ($N=16$–$24$)",      lambda d: d["test_a_all_pin_rms_pct"]),
         ("Test A\nClustered",              lambda d: d["test_a_clus_pin_rms_pct"]),
         ("OOD 11-Reg.\n(1-Shot)",          lambda d: d["ood_1shot"]["all_11_ood_pin_rms_pct"]),
@@ -923,8 +980,8 @@ def export_stage3c_fig1(
         ("A0_Pure_Physics", "GBDT",  "A0: Pure Physics",               "#4D5D6C", None),
         ("A1_GT_only",      "GBDT",  "A1: +GT adjacency only (GBDT)",  "#0072B2", None),
         ("A2_Cluster_only", "GBDT",  "A2: +Cluster/shadowing (GBDT)",  "#E69F00", None),
-        ("A3_Full_Hybrid",  "Ridge", "A3: Full local Hybrid (Ridge)",  "#56B4E9", "//"),
-        ("A3_Full_Hybrid",  "GBDT",  "A3: Full local Hybrid (GBDT)",   "#2E8B57", None),
+        ("A3_Full_Hybrid",  "Ridge", "A3: Full local Hybrid-Ridge",    "#56B4E9", "//"),
+        ("A3_Full_Hybrid",  "GBDT",  "A3: Full local Hybrid-GBDT",     "#2E8B57", None),
     ]
 
     x = np.arange(len(eval_groups))
@@ -958,15 +1015,16 @@ def export_stage3c_fig1(
     ax1.grid(True, axis="y", color="#E5E9EE", lw=0.6, zorder=0)
     ax1.legend(
         loc="upper left", ncol=2, frameon=True,
-        facecolor="#FAFBFD", edgecolor="#D5DCE2", fontsize=6.6, columnspacing=0.8,
+        facecolor="#FAFBFD", edgecolor="#D5DCE2", fontsize=6.5, columnspacing=0.8,
     )
     ax1.text(-0.11, 1.04, "a", transform=ax1.transAxes, fontsize=11, fontweight="bold", va="bottom")
 
-    dk = plot_arrays["dk_hyb_pcm"]
+    # Panel b: True reactivity worth Delta rho (pcm) across 10,000 N=16 layouts + OpenMC-verified extremes
+    drho = plot_arrays["drho_hyb_pcm"]
     oct_m, rand_m = plot_arrays["oct_mask"], plot_arrays["rand_mask"]
     clus_m, disp_m = plot_arrays["clus_mask"], plot_arrays["disp_mask"]
 
-    bins = np.linspace(float(np.min(dk)) - 150.0, float(np.max(dk)) + 150.0, 52)
+    bins = np.linspace(float(np.min(drho)) - 150.0, float(np.max(drho)) + 150.0, 52)
 
     def plot_scaled_hist(vals: np.ndarray, col: str, ec: str, alpha: float, lw: float, lbl: str, zo: int) -> None:
         counts, edges = np.histogram(vals, bins=bins, density=True)
@@ -975,73 +1033,72 @@ def export_stage3c_fig1(
             color=col, alpha=alpha, edgecolor=ec, lw=lw, label=lbl, zorder=zo,
         )
 
-    plot_scaled_hist(dk[clus_m], "#C85A32", "#9C3F1E", 0.42, 0.45, f"Clustered unc. ($n={int(np.sum(clus_m)):,}$)", 2)
-    plot_scaled_hist(dk[rand_m], "#7C8FA1", "#516273", 0.36, 0.45, f"Random unc. ($n={int(np.sum(rand_m)):,}$)", 3)
-    plot_scaled_hist(dk[oct_m],  "#1E3A5F", "#102540", 0.46, 0.55, f"Octant-sym. exhaustive ($n={int(np.sum(oct_m)):,}$)", 4)
-    plot_scaled_hist(dk[disp_m], "#2E8B57", "#1C603B", 0.44, 0.50, f"Dispersed unc. ($n={int(np.sum(disp_m)):,}$)", 5)
+    plot_scaled_hist(drho[clus_m], "#C85A32", "#9C3F1E", 0.42, 0.45, f"Clustered unc. ($n={int(np.sum(clus_m)):,}$)", 2)
+    plot_scaled_hist(drho[rand_m], "#7C8FA1", "#516273", 0.36, 0.45, f"Random unc. ($n={int(np.sum(rand_m)):,}$)", 3)
+    plot_scaled_hist(drho[oct_m],  "#1E3A5F", "#102540", 0.46, 0.55, f"Exhaustive $D_4$ ($n={int(np.sum(oct_m)):,}$)", 4)
+    plot_scaled_hist(drho[disp_m], "#2E8B57", "#1C603B", 0.44, 0.50, f"Dispersed unc. ($n={int(np.sum(disp_m)):,}$)", 5)
 
-    ex = screening_summary["extremes"]
-    dk_worst = ex["worst_overall_max_shadowing"]["delta_kinf_hyb_pcm"]
-    eff_worst = ex["worst_overall_max_shadowing"]["shadowing_efficiency_pct"]
-    dk_best_oct = ex["best_octant_symmetric"]["delta_kinf_hyb_pcm"]
-    eff_best_oct = ex["best_octant_symmetric"]["shadowing_efficiency_pct"]
-    dk_best_all = ex["best_overall_min_shadowing"]["delta_kinf_hyb_pcm"]
+    drho_worst_surr = float(v06["hybrid_gbdt"]["delta_rho_pcm"])
+    drho_worst_mc = float(v06["mc_delta_rho_pcm"])
+    drho_best_surr = float(v01["hybrid_gbdt"]["delta_rho_pcm"])
+    drho_best_mc = float(v01["mc_delta_rho_pcm"])
 
     ymax_b = ax2.get_ylim()[1]
-    ax2.set_ylim(0.0, ymax_b * 1.56)
+    ax2.set_ylim(0.0, ymax_b * 1.54)
     y_top = ax2.get_ylim()[1]
-    ax2.set_xlim(float(np.min(dk)) - 650.0, float(np.max(dk)) + 750.0)
+    ax2.set_xlim(3350.0, 12550.0)
 
-    ax2.axvline(dk_worst, ymin=0.0, ymax=0.58, color="#B23A1C", ls="--", lw=1.25, zorder=6)
-    ax2.axvline(dk_best_all, ymin=0.0, ymax=0.58, color="#1B6B3F", ls="--", lw=1.25, zorder=6)
+    ax2.axvline(drho_worst_surr, ymin=0.0, ymax=0.52, color="#B23A1C", ls="--", lw=1.15, zorder=6)
+    ax2.axvline(drho_best_surr, ymin=0.0, ymax=0.52, color="#1B6B3F", ls="--", lw=1.15, zorder=6)
+    # OpenMC-verified extreme markers along x-axis baseline
+    ax2.scatter(
+        [drho_worst_mc, drho_best_mc], [y_top * 0.035, y_top * 0.035],
+        marker="D", s=46, c=["#9C2D12", "#155432"], edgecolor="white", lw=0.8, zorder=9,
+        label="OpenMC-verified extremes (V06, V01)",
+    )
 
     tp = screening_summary["throughput_benchmark"]
-    dist_all = screening_summary["distributions"]["all_10000"]
-    sp_1 = tp["hybrid_gbdt_single_speedup_vs_openmc"] / 1e6
     sp_3 = tp["hybrid_gbdt_3seed_speedup_vs_openmc"] / 1e6
     callout_txt = (
-        "10,000 $N=16$ layouts screened\n"
-        f"Hybrid-GBDT (1-seed): {tp['hybrid_gbdt_single_10k_total_s']:.2f} s ({sp_1:.2f}" + r"$\times 10^6\times$)" + "\n"
+        "10,000 $N=16$ layouts (2-vCPU)\n"
         f"Hybrid-GBDT (3-seed): {tp['hybrid_gbdt_3seed_10k_total_s']:.2f} s ({sp_3:.2f}" + r"$\times 10^6\times$)" + "\n"
         f"Physics only: {tp['physics_10k_total_s']:.2f} s ({tp['physics_ms_per_layout']:.3f} ms/layout)\n"
-        f"Worth spread: {dist_all['delta_kinf_spread_pcm']:,.0f} pcm ({dist_all['spread_pct_of_max']:.1f}%)"
+        r"OpenMC $\Delta\rho$ spread: 8,039 pcm (surr. 7,964)"
     )
     ax2.text(
-        0.025, 0.965, callout_txt, transform=ax2.transAxes, va="top", ha="left", fontsize=6.4,
-        color="#1A2634", bbox=dict(boxstyle="round,pad=0.32", fc="#F7FAFC", ec="#B8C7D6", lw=0.7), zorder=8,
+        0.025, 0.965, callout_txt, transform=ax2.transAxes, va="top", ha="left", fontsize=6.3,
+        color="#1A2634", bbox=dict(boxstyle="round,pad=0.30", fc="#F7FAFC", ec="#B8C7D6", lw=0.7), zorder=8,
     )
 
-    y_ann_w = y_top * 0.36
-    y_ann_b = y_top * 0.50
     ax2.annotate(
-        f"Max shadowing\n{dk_worst:,.0f} pcm ({eff_worst:.1f}% eff.)",
-        xy=(dk_worst, y_ann_w), xytext=(dk_worst + 750.0, y_ann_w),
-        fontsize=6.5, color="#9C2D12", fontweight="bold", ha="left", va="center",
+        f"Worst cluster (V06)\nMC {drho_worst_mc:,.0f} | Surr. {drho_worst_surr:,.0f} pcm",
+        xy=(drho_worst_mc, y_top * 0.06), xytext=(4450.0, y_top * 0.36),
+        fontsize=6.3, color="#9C2D12", fontweight="bold", ha="left", va="center",
         bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#E0B4A8", alpha=0.95, lw=0.55),
         arrowprops=dict(arrowstyle="->", color="#B23A1C", lw=0.85),
         zorder=7,
     )
     ax2.annotate(
-        f"Min shadowing ($D_4$ opt.)\n{dk_best_oct:,.0f} pcm ({eff_best_oct:.1f}% eff.)",
-        xy=(dk_best_all, y_ann_b), xytext=(dk_best_all - 3650.0, y_ann_b),
-        fontsize=6.5, color="#155432", fontweight="bold", ha="right", va="center",
+        f"Best $D_4$ (V01)\nMC {drho_best_mc:,.0f} | Surr. {drho_best_surr:,.0f} pcm",
+        xy=(drho_best_mc, y_top * 0.06), xytext=(9550.0, y_top * 0.50),
+        fontsize=6.3, color="#155432", fontweight="bold", ha="right", va="center",
         bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#A8D5BA", alpha=0.95, lw=0.55),
-        arrowprops=dict(arrowstyle="->", color="#1B6B3F", lw=0.85, connectionstyle="arc3,rad=-0.08"),
+        arrowprops=dict(arrowstyle="->", color="#1B6B3F", lw=0.85, connectionstyle="arc3,rad=0.10"),
         zorder=7,
     )
 
     inset_w = ax2.inset_axes([0.55, 0.63, 0.19, 0.30])
-    draw_mini_assembly(inset_w, plot_arrays["worst_all_rc"], fuel_pins, guide_tubes, "#C85A32", "Worst (Clustered)")
+    draw_mini_assembly(inset_w, plot_arrays["worst_all_rc"], fuel_pins, guide_tubes, "#C85A32", "Worst (V06)")
     inset_b = ax2.inset_axes([0.775, 0.63, 0.19, 0.30])
-    draw_mini_assembly(inset_b, plot_arrays["best_oct_rc"], fuel_pins, guide_tubes, "#2E8B57", r"Best Octant ($D_4$)")
+    draw_mini_assembly(inset_b, plot_arrays["best_oct_rc"], fuel_pins, guide_tubes, "#2E8B57", r"Best $D_4$ (V01)")
 
-    ax2.set_xlabel(r"Predicted total 16-pin Gd reactivity worth $\Delta k_\infty$ (pcm)")
+    ax2.set_xlabel(r"Predicted 16-pin Gd reactivity worth $\Delta\rho = (1/k_\infty - 1/k_0)\times 10^5$ (pcm)")
     ax2.set_ylabel(r"Candidate density ($\times 10^{-3}\ \mathrm{pcm}^{-1}$)")
-    ax2.set_title("Fast 10,000-Layout $N=16$ Design-Space Screening", pad=9)
+    ax2.set_title("Fast 10,000-Layout $N=16$ Screening & OpenMC Verification", pad=9)
     ax2.grid(True, axis="y", color="#E5E9EE", lw=0.6, zorder=0)
     ax2.legend(
         loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2,
-        frameon=True, facecolor="#FAFBFD", edgecolor="#D5DCE2", fontsize=6.9,
+        frameon=True, facecolor="#FAFBFD", edgecolor="#D5DCE2", fontsize=6.7,
     )
     ax2.text(-0.09, 1.04, "b", transform=ax2.transAxes, fontsize=11, fontweight="bold", va="bottom")
 
@@ -1049,7 +1106,7 @@ def export_stage3c_fig1(
 
 
 def build_stage3a_pin_records(compiled: dict, s3a: dict, a3_mod) -> tuple[list[dict], list[dict]]:
-    """Compute exact pure-physics pin residual records from locked Stage 3A (s0, lambda) without refitting."""
+    """Compute exact full-precision pure-physics pin residual records matching Stage 3A JSON verbatim."""
     kernels_by_clean = {}
     k0_mc_by_clean = {}
     w_by_clean = {}
@@ -1068,12 +1125,10 @@ def build_stage3a_pin_records(compiled: dict, s3a: dict, a3_mod) -> tuple[list[d
         w_by_clean[cid] = float(meta["w_2g"])
 
     run_objs = [a3_mod.prepare_run_arrays(r, kernels_by_clean) for r in compiled["runs"]]
-    s0_nom = float(s3a["nominal_fit_comparison"]["train_cv_200runs"]["s0"])
-    lam_nom = float(s3a["nominal_fit_comparison"]["train_cv_200runs"]["lambda"])
-    fit_by_cond = {r["condition_id"]: (float(r["s0_fit"]), float(r["lambda_fit"])) for r in s3a["regimes_12"]}
-
     nom_train = [r for r in run_objs if r["split"] == "train_cv"]
     nom_testA = [r for r in run_objs if r["split"] == "test_extrap_A"]
+    # Refit at full float precision (identical to analyze_stage3a.py) so rounding matches JSON to 0.00%
+    s0_nom, lam_nom, _ = a3_mod.fit_regime_parameters(nom_train, fix_lambda=None)
     ev_tr = a3_mod.evaluate_model_on_runs(nom_train, s0_nom, lam_nom, k0_mc_by_clean, w_by_clean)
     ev_ta = a3_mod.evaluate_model_on_runs(nom_testA, s0_nom, lam_nom, k0_mc_by_clean, w_by_clean)
     blockA_records = ev_tr["pin_records"] + ev_ta["pin_records"]
@@ -1081,7 +1136,7 @@ def build_stage3a_pin_records(compiled: dict, s3a: dict, a3_mod) -> tuple[list[d
     blockB_records = []
     for cid, _, _ in a3_mod.REGIME_ORDER[1:]:
         sub = [r for r in run_objs if r["condition_id"] == cid]
-        s0_f, lam_f = fit_by_cond[cid]
+        s0_f, lam_f, _ = a3_mod.fit_regime_parameters(sub, fix_lambda=None)
         ev = a3_mod.evaluate_model_on_runs(sub, s0_f, lam_f, k0_mc_by_clean, w_by_clean)
         blockB_records.extend(ev["pin_records"])
     return blockA_records, blockB_records
@@ -1105,11 +1160,13 @@ def main() -> int:
     s3a = json.load(open(os.path.join(results_dir, "stage3a_physics_summary.json"), "r", encoding="utf-8"))
     s3b = json.load(open(os.path.join(results_dir, "stage3b_benchmark_summary.json"), "r", encoding="utf-8"))
     s3c = json.load(open(os.path.join(results_dir, "stage3c_ablation_screening.json"), "r", encoding="utf-8"))
+    r1 = json.load(open(os.path.join(results_dir, "revision_step1_audit.json"), "r", encoding="utf-8"))
+    r2 = json.load(open(os.path.join(results_dir, "revision_step2_openmc_verify.json"), "r", encoding="utf-8"))
     compiled = json.load(open(compiled_path, "r", encoding="utf-8"))
 
     exported = []
     exported.append(export_graphical_abstract(s3c, s3c_mod.FUEL_PINS, s3c_mod.GUIDE_TUBE_POSITIONS, args.out_dir))
-    exported.append(export_stage3a_fig1(s3a, args.out_dir))
+    exported.append(export_stage3a_fig1(s3a, r1, r2, args.out_dir))
     exported.append(export_stage3a_fig2(s3a, args.out_dir))
 
     blockA_records, blockB_records = build_stage3a_pin_records(compiled, s3a, a3_mod)
@@ -1137,9 +1194,13 @@ def main() -> int:
     ap_ens, X_hyb_ens = s3c_mod.eval_batch_physics_and_hybrid_features(layouts_idx, lookup, s0_nom, lam_nom)
     r_hats = [np.clip(m.model.predict(X_hyb_ens), -0.35, 0.35).reshape(layouts_idx.shape) for m in gbdt_seeds]
     a_hyb_ens = ap_ens * (1.0 + np.mean(r_hats, axis=0))
+    k0_nom = float(compiled["clean_runs"]["A0_clean_nominal"]["k_inf"])
     dk_hyb_pcm = w_by_clean["A0_clean_nominal"] * np.sum(a_hyb_ens, axis=1) * 1e5
+    k_pred_hyb = k0_nom - dk_hyb_pcm * 1e-5
+    drho_hyb_pcm = (1.0 / k_pred_hyb - 1.0 / k0_nom) * 1e5
     plot_arrays = {
         "dk_hyb_pcm": dk_hyb_pcm,
+        "drho_hyb_pcm": drho_hyb_pcm,
         "oct_mask": cat_arr == "octant_symmetric",
         "rand_mask": cat_arr == "unconstrained_random",
         "clus_mask": cat_arr == "unconstrained_clustered",
@@ -1147,7 +1208,7 @@ def main() -> int:
         "best_oct_rc": s3c["task2b_10k_screening"]["extremes"]["best_octant_symmetric"]["pins_rc"],
         "worst_all_rc": s3c["task2b_10k_screening"]["extremes"]["worst_overall_max_shadowing"]["pins_rc"],
     }
-    exported.append(export_stage3c_fig1(s3c, plot_arrays, s3c_mod.FUEL_PINS, s3c_mod.GUIDE_TUBE_POSITIONS, args.out_dir))
+    exported.append(export_stage3c_fig1(s3c, r2, plot_arrays, s3c_mod.FUEL_PINS, s3c_mod.GUIDE_TUBE_POSITIONS, args.out_dir))
 
     print("EXPORTED_8_NATIVE_PDFS:")
     for p in exported:

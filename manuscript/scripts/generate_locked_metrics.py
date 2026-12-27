@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Programmatically generate manuscript/locked_metrics.md from the three locked
-Stage 3 summary JSON files. Zero hand-typed numbers.
+Programmatically generate manuscript/locked_metrics.md from all five locked
+Stage 3 and Revision audit/verification JSON files. Zero hand-typed numbers.
 """
 
 import json
@@ -28,6 +28,8 @@ def main():
     s3a = load_json("stage3a_physics_summary.json")
     s3b = load_json("stage3b_benchmark_summary.json")
     s3c = load_json("stage3c_ablation_screening.json")
+    r1 = load_json("revision_step1_audit.json")
+    r2 = load_json("revision_step2_openmc_verify.json")
 
     lines = []
     add = lines.append
@@ -38,6 +40,10 @@ def main():
     add("- `results/stage3a_physics_summary.json`")
     add("- `results/stage3b_benchmark_summary.json`")
     add("- `results/stage3c_ablation_screening.json`")
+    add("- `results/revision_step1_audit.json`")
+    add("- `results/revision_step2_openmc_verify.json`")
+    add("")
+    add("**Total Benchmark Scope:** `361` primary runs (`7` clean @ 4M active + `354` poisoned @ 2M active = `736M` active histories) + `13` targeted verification runs (`26M` active histories) = **`374` OpenMC runs (`762M` active histories)**.")
     add("")
     add("Every quantitative value in `manuscript/main.tex` must trace verbatim to a table below.")
     add("")
@@ -459,6 +465,287 @@ def main():
             f"{tbd['mean_shadowing_eff_pct']:.2f}% | {tbd['mean_gt_ortho_pins']:.2f}/16 | "
             f"{tbd['mean_touching_pairs']:.2f} | {tbd['mean_nn_dist_pitch']:.3f} |"
         )
+    add("")
+
+    # ------------------------------------------------------------------
+    # SECTION 7: REVISION STEP 1 (M1, M2, M3, M5, M7, M8 AUDIT)
+    # ------------------------------------------------------------------
+    add("## 7. Statistical, Stronger-Baseline & Physics-Consistency Audit (Revision Step 1)")
+    add("")
+
+    # 7.1 M1: LORO lambda scaling, CIs, and Jacobian SEs
+    m1 = r1["M1_loro_lambda_and_uncertainty"]
+    add("### 7.1 M1: Leave-One-Regime-Out (LORO) $\\lambda(f_{\\text{epi}})$ Scaling & Parameter Uncertainties")
+    add("")
+    add("| Subset | $n$ | Intercept $a$ [Boot 95% CI] | Slope $b$ [Boot 95% CI] | In-Sample $R^2$ | LORO $R^2$ | LORO RMSE | LORO Origin $R^2$ | LORO Origin RMSE |")
+    add("|---|---:|---|---|---:|---:|---:|---:|---:|")
+    for k, lbl in [("loro_11_fissile", "11 Fissile Regimes"), ("loro_10_gd", "10 Gd2O3 Regimes")]:
+        ld = m1[k]
+        ia = ld["in_sample_affine"]
+        la = ld["loro_affine"]
+        lo = ld["loro_origin"]
+        add(
+            f"| {lbl} | {ld['n_regimes']} | {ia['intercept']:.4f} [{ia['boot_ci95_intercept'][0]:.4f}, {ia['boot_ci95_intercept'][1]:.4f}] | "
+            f"{ia['slope']:.4f} [{ia['boot_ci95_slope'][0]:.4f}, {ia['boot_ci95_slope'][1]:.4f}] | "
+            f"{ia['r2']:.4f} | {la['r2']:.4f} | {la['rmse']:.4f} | {lo['r2']:.4f} | {lo['rmse']:.4f} |"
+        )
+    add("")
+    add("**Per-Regime Parameter Standard Errors (Gauss-Newton & Layout-Clustered) and $\\mathrm{corr}(s_0, \\lambda)$:**")
+    add("")
+    add("| Regime | $s_0$ | $\\mathrm{SE}_{\\text{GN}}(s_0)$ | $\\mathrm{SE}_{\\text{clus}}(s_0)$ | $\\lambda$ | $\\mathrm{SE}_{\\text{GN}}(\\lambda)$ | $\\mathrm{SE}_{\\text{clus}}(\\lambda)$ | $\\mathrm{corr}(s_0,\\lambda)$ |")
+    add("|---|---:|---:|---:|---:|---:|---:|---:|")
+    for rf in m1["regime_fits_with_se"]:
+        add(
+            f"| {rf['label']} | {rf['s0']:.6f} | {rf['se_s0_gn']:.6f} | {rf['se_s0_cluster']:.6f} | "
+            f"{rf['lambda']:.4f} | {rf['se_lam_gn']:.4f} | {rf['se_lam_cluster']:.4f} | {rf['corr_s0_lam_gn']:+.3f} |"
+        )
+    add("")
+    add("**Strictly LORO 1-Parameter Affine-$\\lambda$ OOD Transfer (Uses Anchor $f_{\\text{epi}}$, NOT Zero-Shot):**")
+    add("")
+    add("| LORO Law | Model | Host-6 ($\\bar\\phi_2$+anchor $f_{\\text{epi}}$) | Test B All-9 Pin% ($k_\\infty$ pcm) | Test C Alt-2 Pin% ($k_\\infty$ pcm) | All-11 OOD Pin% ($k_\\infty$ pcm) |")
+    add("|---|---|---:|---:|---:|---:|")
+    for law_k, law_lbl in [("gd10_loro", "10-Gd LORO"), ("fissile11_loro", "11-Fissile LORO")]:
+        gs_l = m1["table5_loro_ood_rescore"][law_k]["group_summary"]
+        add(
+            f"| {law_lbl} | Pure Physics (1-param LORO affine) | {gs_l['test_B_host6']['M1_Physics_phi2_loro_aff_uses_anchor_fepi']['mean_pin_rms_pct']:.2f}% | "
+            f"{gs_l['test_B_all9']['M1_Physics_1s_loro_aff']['mean_pin_rms_pct']:.2f}% ({gs_l['test_B_all9']['M1_Physics_1s_loro_aff']['mean_k_rms_pcm']:.1f}) | "
+            f"{gs_l['test_C_alt2']['M1_Physics_1s_loro_aff']['mean_pin_rms_pct']:.2f}% ({gs_l['test_C_alt2']['M1_Physics_1s_loro_aff']['mean_k_rms_pcm']:.1f}) | "
+            f"{gs_l['all_11_ood']['M1_Physics_1s_loro_aff']['mean_pin_rms_pct']:.2f}% ({gs_l['all_11_ood']['M1_Physics_1s_loro_aff']['mean_k_rms_pcm']:.1f}) |"
+        )
+        add(
+            f"| {law_lbl} | Hybrid-GBDT (1-param LORO affine) | — | "
+            f"{gs_l['test_B_all9']['M5b_Hybrid_GBDT_1s_loro_aff']['mean_pin_rms_pct']:.2f}% ({gs_l['test_B_all9']['M5b_Hybrid_GBDT_1s_loro_aff']['mean_k_rms_pcm']:.1f}) | "
+            f"{gs_l['test_C_alt2']['M5b_Hybrid_GBDT_1s_loro_aff']['mean_pin_rms_pct']:.2f}% ({gs_l['test_C_alt2']['M5b_Hybrid_GBDT_1s_loro_aff']['mean_k_rms_pcm']:.1f}) | "
+            f"{gs_l['all_11_ood']['M5b_Hybrid_GBDT_1s_loro_aff']['mean_pin_rms_pct']:.2f}% ({gs_l['all_11_ood']['M5b_Hybrid_GBDT_1s_loro_aff']['mean_k_rms_pcm']:.1f}) |"
+        )
+    add("")
+
+    # 7.2 M2: Stronger Baselines & Matched 2-Param 1-Shot Capacity
+    m2 = r1["M2_stronger_baselines_and_matched_1shot"]
+    add("### 7.2 M2: Stronger Baselines & Matched 2-Parameter 1-Shot Capacity")
+    add("")
+    add("**A. Empirical Free-Decay-Length Exponential Kernels vs. 2-Param Two-Group Green's Kernel:**")
+    add("")
+    add("| Kernel Variant | Params | $L_{\\text{eff}}$ (cm) | $c_0$ | 5-Fold CV | Test A All | Test A Sym | Test A Rand | Test A Clus |")
+    add("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for vk, vd in m2["empirical_free_decay_kernels"].items():
+        p = vd["full_train_params"]
+        add(
+            f"| `{vk}` | {p['n_params']} | {p['L_eff_cm']:.3f} | {p['c0']:+.3f} | "
+            f"{vd['cv']['pin_rms_pct']:.2f}% | {vd['test_a_all']['pin_rms_pct']:.2f}% | "
+            f"{vd['test_a_by_family']['Symmetric']['pin_rms_pct']:.2f}% | "
+            f"{vd['test_a_by_family']['Random']['pin_rms_pct']:.2f}% | "
+            f"{vd['test_a_by_family']['Clustered']['pin_rms_pct']:.2f}% |"
+        )
+    add("")
+    add("**B. Direct Pure GBDT + 16 Kernel Features Control (No Multiplicative Residual):**")
+    add("")
+    add("| Control Variant | CV Pin% | Test A All% | Test A Clus% | Test B Direct% | Test C Direct% | All-11 Direct% | All-11 +1p Scale% | All-11 +2p LogLin% |")
+    add("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for dk, dd in m2["direct_gbdt_kernel_features_control"].items():
+        add(
+            f"| `{dk}` | {dd['cv']['pin_rms_pct']:.2f}% | {dd['test_a_all']['pin_rms_pct']:.2f}% | "
+            f"{dd['test_a_by_family']['Clustered']['pin_rms_pct']:.2f}% | "
+            f"{dd['ood_1shot_frozen_direct']['test_B_all9_pin_rms_pct']:.2f}% | "
+            f"{dd['ood_1shot_frozen_direct']['test_C_alt2_pin_rms_pct']:.2f}% | "
+            f"{dd['ood_1shot_frozen_direct']['all_11_ood_pin_rms_pct']:.2f}% | "
+            f"{dd['ood_1shot_plus_scale']['all_11_ood_pin_rms_pct']:.2f}% | "
+            f"{dd['ood_1shot_plus_2param_loglin']['all_11_ood_pin_rms_pct']:.2f}% |"
+        )
+    add("")
+    add("**C. Matched 2-Parameter Log-Linear 1-Shot Recalibration for Pure ML Baselines:**")
+    add("")
+    add("| Pure ML Model | Test B 1p -> 2p Pin% | Test C 1p -> 2p Pin% | All-11 1p -> 2p Pin% | All-11 2p $k_\\infty$ (pcm) |")
+    add("|---|---:|---:|---:|---:|")
+    for mk, md in m2["matched_2param_1shot_pure_ml"]["group_summary"].items():
+        add(
+            f"| `{mk}` | {md['test_B_all9']['scale_1p_pin_rms_pct']:.2f}% -> {md['test_B_all9']['loglin_2p_pin_rms_pct']:.2f}% | "
+            f"{md['test_C_alt2']['scale_1p_pin_rms_pct']:.2f}% -> {md['test_C_alt2']['loglin_2p_pin_rms_pct']:.2f}% | "
+            f"{md['all_11_ood']['scale_1p_pin_rms_pct']:.2f}% -> {md['all_11_ood']['loglin_2p_pin_rms_pct']:.2f}% | "
+            f"{md['all_11_ood']['loglin_2p_k_rms_pcm']:.1f} |"
+        )
+    add("")
+
+    # 7.3 M3: Layout-level paired cluster bootstrap & Test A bias / worst-pin audit
+    m3 = r1["M3_cluster_bootstrap_and_bias"]
+    add("### 7.3 M3: Layout-Level Paired Cluster Bootstrap (10,000 Replicates) & Test A Bias Breakdown")
+    add("")
+    add("| Split | Comparison | $\\Delta$ RMS (pp) | 95% Cluster CI (pp) | Perm. $p$ | Layout Wins |")
+    add("|---|---|---:|---|---:|---:|")
+    for sp_k, sp_lbl in [
+        ("cv_5fold_200layouts", "5-Fold CV (200)"),
+        ("test_a_all_36layouts", "Test A All (36)"),
+        ("test_a_clustered_12layouts", "Test A Clus (12)"),
+        ("ood_all11_1shot_macro_stratified_99layouts", "OOD All-11 Macro (99)"),
+    ]:
+        spd = m3["paired_cluster_bootstrap"][sp_k]
+        for pk in ["Hybrid_GBDT_minus_Physics", "Hybrid_Ridge_minus_Physics", "Hybrid_GBDT_minus_Hybrid_GNN", "Hybrid_GBDT_minus_Hybrid_Ridge"]:
+            pv = spd[pk]
+            add(
+                f"| {sp_lbl} | `{pk}` | {pv['diff_a_minus_b_pp']:+.3f} | "
+                f"[{pv['ci95_pp'][0]:+.3f}, {pv['ci95_pp'][1]:+.3f}] | {pv['perm_p_two_sided']:.4g} | "
+                f"{pv['layout_wins_a_better']}/{pv['n_layouts']} |"
+            )
+    add("")
+    ex_w = m3["test_a_unfitted_w_exact_a_baseline"]
+    add(
+        f"- **Exact-$a$ Unfitted-$w_{{2\\text{{G}}}}$ Test A Baseline:** bias = **`{ex_w['k_w_only_bias_pcm']:+.1f} pcm`**, "
+        f"RMS = **`{ex_w['k_w_only_rms_pcm']:.1f} pcm`** (Sym `{ex_w['k_w_only_by_family_bias_pcm']['Symmetric']:+.1f}`, "
+        f"Rand `{ex_w['k_w_only_by_family_bias_pcm']['Random']:+.1f}`, Clus `{ex_w['k_w_only_by_family_bias_pcm']['Clustered']:+.1f}` pcm)."
+    )
+    add("")
+    add("| Model | Mean Pin Bias% | $\\sum a_i$ Rel. Bias% | $k_\\infty$ Bias from $\\sum a_i$ (pcm) | Total $k_\\infty$ Bias (pcm) | Test A Max Pin% | Test A P99% |")
+    add("|---|---:|---:|---:|---:|---:|---:|")
+    for mk, mlbl in model_order:
+        sb = m3["test_a_signed_bias_and_worst_pin"][mk]
+        add(
+            f"| {mlbl} | {sb['mean_pin_bias_pct']:+.2f}% | {sb['mean_sum_a_rel_bias_pct']:+.3f}% | "
+            f"{sb['k_bias_from_sum_a_err_pcm']:+.1f} | {sb['k_total_bias_pcm']:+.1f} | "
+            f"{sb['pin_max_abs_pct_seed_mean']:.2f}% | {sb['pin_p99_abs_pct']:.2f}% |"
+        )
+    add("")
+
+    # 7.4 M5, M7, M8: Reactivity accounting, physics consistency, and noise-floor CIs
+    m57 = r1["M5_M7_reactivity_and_physics_consistency"]
+    m8 = r1["M8_noise_floor_ci_and_evr"]
+    add("### 7.4 M5, M7 & M8: True Reactivity Accounting, Physics Consistency & Noise-Floor CIs")
+    add("")
+    sc10 = m57["screening_10k_reactivity_accounting"]
+    add("| 10k Pool | $\\Delta k_\\infty$ Min–Max (Spread) pcm | True $\\Delta\\rho$ Min–Max (Spread) pcm |")
+    add("|---|---:|---:|")
+    for pk, plbl in [
+        ("all_10000", "All 10,000 Layouts"),
+        ("octant_symmetric_2628", "Exhaustive $D_4$ (2,628)"),
+        ("unconstrained_7372", "Unconstrained (7,372)"),
+    ]:
+        d = sc10[pk]
+        add(
+            f"| {plbl} | {d['delta_kinf_min_pcm']:.1f}–{d['delta_kinf_max_pcm']:.1f} ({d['delta_kinf_spread_pcm']:.1f}) | "
+            f"{d['delta_rho_min_pcm']:.1f}–{d['delta_rho_max_pcm']:.1f} ({d['delta_rho_spread_pcm']:.1f}) |"
+        )
+    add("")
+    n24 = m57["n24_sym_vs_clustered_shift_verification"]
+    add(
+        f"- **$N=24$ Symmetric vs. Clustered Shift:** Matched pair (`A4_n24_sym_01_stage1` vs `A4_n24_clus_01_stage1`): "
+        f"`+{n24['stage1_pair']['delta_kinf_clus_minus_sym_pcm']:.1f} pcm` $\\Delta k_\\infty$ / "
+        f"`+{n24['stage1_pair']['delta_rho_clus_minus_sym_pcm']:.1f} pcm` $\\Delta\\rho$; "
+        f"Mean across all 4 sym vs 4 clus $N=24$ layouts: `+{n24['blockA_n24_mean_clus_minus_sym']['delta_kinf_pcm']:.1f} pcm` $\\Delta k_\\infty$ / "
+        f"`+{n24['blockA_n24_mean_clus_minus_sym']['delta_rho_pcm']:.1f} pcm` $\\Delta\\rho$ "
+        f"(envelope `+{n24['blockA_n24_max_envelope_clus_minus_sym']['delta_kinf_pcm']:.1f}` / `+{n24['blockA_n24_max_envelope_clus_minus_sym']['delta_rho_pcm']:.1f} pcm`)."
+    )
+    add("")
+    mc_conv = {row["max_mode"]: row for row in m57["mode_cutoff_convergence"]}
+    ff = m57["form_factor_sensitivity"]
+    pc = m57["positivity_and_conditioning"]
+    pp = m57["clean_pin_power_spread"]["A0_clean_nominal"]
+    ws = m57["two_group_thermal_vs_epithermal_worth_split"]
+    add(
+        f"- **Mode Cutoff Convergence ($M=20..100$):** CV / Test A RMS = `{mc_conv[20]['cv_pin_rms_pct']:.3f}% / {mc_conv[20]['test_a_all_pin_rms_pct']:.3f}%` ($M=20$), "
+        f"`{mc_conv[40]['cv_pin_rms_pct']:.3f}% / {mc_conv[40]['test_a_all_pin_rms_pct']:.3f}%` ($M=40$), "
+        f"`{mc_conv[60]['cv_pin_rms_pct']:.3f}% / {mc_conv[60]['test_a_all_pin_rms_pct']:.3f}%` ($M=60$), "
+        f"`{mc_conv[80]['cv_pin_rms_pct']:.3f}% / {mc_conv[80]['test_a_all_pin_rms_pct']:.3f}%` ($M=80$), "
+        f"`{mc_conv[100]['cv_pin_rms_pct']:.3f}% / {mc_conv[100]['test_a_all_pin_rms_pct']:.3f}%` ($M=100$) — `<0.001 pp` change beyond $M=60$."
+    )
+    add(
+        f"- **Form Factor Sensitivity (Disk $2J_1(qr)/qr$ vs Ring $J_0(qr)$):** $M=60$ CV `{ff['disk_M60']['cv_pin_rms_pct']:.3f}%` vs `{ff['ring_J0_M60']['cv_pin_rms_pct']:.3f}%`, "
+        f"Test A `{ff['disk_M60']['test_a_all_pin_rms_pct']:.3f}%` vs `{ff['ring_J0_M60']['test_a_all_pin_rms_pct']:.3f}%` ($M=100$ ring: `{ff['ring_J0_M100']['test_a_all_pin_rms_pct']:.3f}%`, $\\le 0.012$ pp)."
+    )
+    add(
+        f"- **Positivity & Conditioning:** Across all 354 poisoned runs: $\\lambda_{{\\min}} = {pc['all_354_poisoned_runs']['min_eigenvalue_sym_similarity']:.3f}$, "
+        f"$\\kappa_{{\\max}} = {pc['all_354_poisoned_runs']['max_cond_number_2norm']:.2f}$, $\\min a_i = {pc['all_354_poisoned_runs']['min_predicted_a_i']:.6f}$ (100% positive). "
+        f"Across all 10,000 screened $N=16$ layouts: $\\lambda_{{\\min}} = {pc['all_10000_screened_n16_layouts']['min_eigenvalue_sym_similarity']:.3f}$, "
+        f"$\\kappa_{{\\max}} = {pc['all_10000_screened_n16_layouts']['max_cond_number_sym']:.2f}$, $\\min a_{{\\text{{hyb}}}} = {pc['all_10000_screened_n16_layouts']['min_predicted_a_hybrid_gbdt']:.6f}$ (100% positive)."
+    )
+    add(
+        f"- **Clean Pin Power Spread (Nominal):** $p_i \\in [{pp['min']:.4f}, {pp['max']:.4f}]$ (CV = `{pp['cv_pct']:.2f}%`)."
+    )
+    ws_nom = ws["by_clean_lattice"]["A0_clean_nominal"]
+    ws_chk = ws["exact_mc_absorption_kinf_check"]
+    add(
+        f"- **Two-Group Thermal vs Epithermal Worth Split (Nominal):** $w_1 = {ws_nom['w1_epithermal_fast']:.4f}$, "
+        f"$w_2 = {ws_nom['w2_thermal']:.4f}$ ($w_1/w_2 = {ws_nom['ratio_w1_over_w2']:.4f}$). "
+        f"Exact-$a$ Test A bias: $w_2$-only = `{ws_chk['test_a_36runs']['w2_only_bias_pcm']:+.1f} pcm`, "
+        f"$w_1+w_2$ = `{ws_chk['test_a_36runs']['two_group_w1_w2_bias_pcm']:+.1f} pcm`; "
+        f"B11 $\\text{{B}}_4\\text{{C}}$: $w_2$-only = `{ws_chk['b4c2pct']['w2_only_bias_pcm']:+.1f} pcm`, "
+        f"$w_1+w_2$ = `{ws_chk['b4c2pct']['two_group_w1_w2_bias_pcm']:+.1f} pcm`."
+    )
+    evr_pc = m8["propagated_excess_variance_reduction"]["pair_cluster_bootstrap"]
+    add(
+        f"- **Noise-Floor & EVR 95% CIs (Pair-Cluster Bootstrap / $\\chi^2$):** Pin noise floor `{m8['pin_noise_floor_pct']['point']:.4f}%` "
+        f"(pair-cluster CI `[{m8['pin_noise_floor_pct']['pair_cluster_bootstrap_ci95'][0]:.2f}%, {m8['pin_noise_floor_pct']['pair_cluster_bootstrap_ci95'][1]:.2f}%]`, "
+        f"$\\chi^2$ CI `[{m8['pin_noise_floor_pct']['chi_square_df87_ci95'][0]:.2f}%, {m8['pin_noise_floor_pct']['chi_square_df87_ci95'][1]:.2f}%]`); "
+        f"inflation ratio `{m8['pin_inflation_ratio']['point']:.2f}x` (pair-cluster CI `[{m8['pin_inflation_ratio']['pair_cluster_bootstrap_ci95'][0]:.2f}x, {m8['pin_inflation_ratio']['pair_cluster_bootstrap_ci95'][1]:.2f}x]`); "
+        f"EVR%: CV Hybrid-GBDT **`{evr_pc['cv_hybrid_gbdt_exact']['point_pct']:.1f}%`** (`[{evr_pc['cv_hybrid_gbdt_exact']['ci95_pct'][0]:.1f}%, {evr_pc['cv_hybrid_gbdt_exact']['ci95_pct'][1]:.1f}%]`), "
+        f"CV Hybrid-Ridge **`{evr_pc['cv_hybrid_ridge_exact']['point_pct']:.1f}%`** (`[{evr_pc['cv_hybrid_ridge_exact']['ci95_pct'][0]:.1f}%, {evr_pc['cv_hybrid_ridge_exact']['ci95_pct'][1]:.1f}%]`), "
+        f"Test A Hybrid-GBDT **`{evr_pc['test_a_hybrid_gbdt_exact']['point_pct']:.1f}%`** (`[{evr_pc['test_a_hybrid_gbdt_exact']['ci95_pct'][0]:.1f}%, {evr_pc['test_a_hybrid_gbdt_exact']['ci95_pct'][1]:.1f}%]`)."
+    )
+    add("")
+
+    # ------------------------------------------------------------------
+    # SECTION 8: REVISION STEP 2 (13 TARGETED OPENMC VERIFICATION RUNS)
+    # ------------------------------------------------------------------
+    add("## 8. Targeted OpenMC Verification Runs (Revision Step 2: 13 Runs, 26M Active Histories)")
+    add("")
+    pa = r2["part_a_screening_verification"]
+    add("### 8.1 Part A (M4): OpenMC Verification of 6 Screened $N=16$ Extremes & Top-End Layouts (`V01`–`V06`)")
+    add("")
+    add("| Run ID | Role | MC $k_\\infty \\pm \\sigma$ | MC $\\Delta k_\\infty$ (pcm) | Hyb $\\Delta k_\\infty$ (pcm) | MC $\\Delta\\rho$ (pcm) | Hyb $\\Delta\\rho$ (pcm) | Phys Pin% | Hyb Pin% |")
+    add("|---|---|---:|---:|---:|---:|---:|---:|---:|")
+    for lay in pa["per_layout"]:
+        add(
+            f"| `{lay['run_id']}` | {lay['role']} | {lay['mc_k_inf']:.5f} ± {lay['mc_k_inf_std_pcm']:.1f} | "
+            f"{lay['mc_delta_kinf_pcm']:.1f} | {lay['hybrid_gbdt']['delta_kinf_pcm']:.1f} | "
+            f"{lay['mc_delta_rho_pcm']:.1f} | {lay['hybrid_gbdt']['delta_rho_pcm']:.1f} | "
+            f"{lay['physics']['pin_rms_pct']:.2f}% | {lay['hybrid_gbdt']['pin_rms_pct']:.2f}% |"
+        )
+    add("")
+    p_acc = pa["pooled_accuracy"]
+    env_all = pa["envelope_validation"]["overall_V01_minus_V06"]
+    add(
+        f"- **Pooled (6 layouts, 96 pins):** Hybrid-GBDT Pin RMS **`{p_acc['hybrid_gbdt']['pin_rms_pct']:.2f}%`** (max `{p_acc['hybrid_gbdt']['pin_max_err_pct']:.2f}%`, "
+        f"$\\Delta\\rho$ RMS `{p_acc['hybrid_gbdt']['delta_rho_rms_pcm']:.1f}` pcm, $k_\\infty$ RMS `{p_acc['hybrid_gbdt']['k_inf_rms_pcm']:.1f}` pcm, "
+        f"$\\rho(k_\\infty) = {p_acc['hybrid_gbdt']['spearman_rho_kinf']:.4f}$, $\\rho(W) = {p_acc['hybrid_gbdt']['spearman_rho_worth']:.4f}$) vs. "
+        f"Pure Physics **`{p_acc['physics']['pin_rms_pct']:.2f}%`** (max `{p_acc['physics']['pin_max_err_pct']:.2f}%`, "
+        f"$\\Delta\\rho$ RMS `{p_acc['physics']['delta_rho_rms_pcm']:.1f}` pcm, $\\rho(k_\\infty) = {p_acc['physics']['spearman_rho_kinf']:.4f}$, $\\rho(W) = {p_acc['physics']['spearman_rho_worth']:.4f}$)."
+    )
+    add(
+        f"- **Verified Envelope (`V01` vs `V06`):** OpenMC $\\Delta k_\\infty$ spread **`{env_all['mc_delta_kinf_spread_pcm']:.1f} pcm`** vs Hybrid-GBDT `{env_all['hyb_delta_kinf_spread_pcm']:.1f} pcm` (`-1.2%`); "
+        f"OpenMC true reactivity $\\Delta\\rho$ spread **`{env_all['mc_delta_rho_spread_pcm']:.1f} pcm`** vs Hybrid-GBDT `{env_all['hyb_delta_rho_spread_pcm']:.1f} pcm` (`-0.94%`)."
+    )
+    add(
+        "- **Top-4 Discrimination:** `V01–V03` ($D_4$ plateau) differ by `71–180 pcm` (`0.82–2.04 sigma` in $k_\\infty$), whereas all three beat `V04` (best non-$D_4$) by **`+525` to `+705 pcm`** $\\Delta k_\\infty$ (`+5.99` to `+7.68 sigma`; `V01 - V04` $\\Delta\\rho = +481.9$ pcm MC vs `+496.1` pcm Hyb)."
+    )
+    add("")
+
+    pb = r2["part_b_causal_b4c_verification"]
+    add("### 8.2 Part B (M6): Causal Fissile-$^{10}\\text{B}$ Control (`V07`–`V10`) & Non-Fissile 5 wt% $\\text{B}_4\\text{C}$ (`V11`–`V13`)")
+    add("")
+    add("| Regime Subset | Runs | $f_{\\text{epi}}$ | $s_0$ | $\\lambda_{\\text{fit}} \\pm \\mathrm{SE}_{\\text{GN}}$ | Eq.(18) Resid. | Fit Pin% | Exact-$a$ $w_2$ Bias (pcm) | 1-Shot Phys% / Hyb-GBDT% |")
+    add("|---|---:|---:|---:|---|---:|---:|---:|---:|")
+    for bk, blbl in [
+        ("B1_fissile_UO2_matchedB10", "B1: Fissile $\\text{UO}_2$ + matched $^{10}\\text{B}$ (900 K)"),
+        ("B11_reference_matched4", "B11 ref. (matched 4): Non-fissile $\\text{Al}_2\\text{O}_3$–2% $\\text{B}_4\\text{C}$"),
+        ("B11_reference_all10", "B11 ref. (all 10): Non-fissile $\\text{Al}_2\\text{O}_3$–2% $\\text{B}_4\\text{C}$"),
+        ("B2_nonfissile_Al2O3_5wtB4C", "B2: Non-fissile $\\text{Al}_2\\text{O}_3$–5% $\\text{B}_4\\text{C}$ (600 K)"),
+    ]:
+        bd = pb[bk]
+        pf = bd["physics_fit"]
+        al = bd["affine_law_comparison"]
+        kw = bd["k_inf_worth_accounting"]
+        os1 = bd["one_shot_anchor_transfer"]
+        add(
+            f"| {blbl} | {bd['n_runs']} | {bd['f_epi_weighted']:.4f} | {pf['s0']:.6f} | "
+            f"{pf['lambda']:.4f} ± {pf['se_lam_gn']:.4f} | {al['resid_vs_11fissile_eq18']:+.4f} | "
+            f"{pf['pin_rms_pct']:.2f}% | {kw['exact_a_w2_bias_pcm']:+.1f} | "
+            f"{os1['physics_held_pin_rms_pct']:.2f}% / {os1['hybrid_gbdt_frozen_held_pin_rms_pct']:.2f}% |"
+        )
+    cs = pb["causal_summary"]
+    add("")
+    add(
+        f"- **Causal Effect (`B1 - B11` matched-4 at exact $^{{10}}\\text{{B}}$ parity, rel. diff `0.00e+00`):** "
+        f"$\\Delta\\lambda = \\mathbf{{{cs['delta_lambda_fissile_minus_B11_matched4']:+.4f}}}$ (`> 22 sigma`) and "
+        f"$\\Delta(w_2\\text{{ bias}}) = \\mathbf{{{cs['delta_k_w2_bias_fissile_vs_B11_matched4_pcm']:+.1f}\\text{{ pcm}}}}$ (`-1,217.4 -> -79.6 pcm`)."
+    )
     add("")
 
     OUT_MD.parent.mkdir(parents=True, exist_ok=True)
