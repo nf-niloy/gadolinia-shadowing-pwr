@@ -1,7 +1,7 @@
 # Project Progress — Gadolinia Shadowing in a 17×17 PWR
 
 **Repository:** `nf-niloy/gadolinia-shadowing-pwr`  
-**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset **COMPLETE (361/361)** | Stage 3A Physics Scaling **COMPLETE** | Stage 3B Benchmarks **COMPLETE** | Stage 3C Ablation & 10k Screening **COMPLETE** | Novelty Audit **COMPLETE** | Manuscript Phases 1–4 **COMPLETE** | Revision Step 1 Zero-OpenMC Audit **COMPLETE**.
+**Current Phase:** Stage 1 Pilot **COMPLETE (6/6 GO)** | Stage 2 Dataset **COMPLETE (361/361)** | Stage 3A Physics Scaling **COMPLETE** | Stage 3B Benchmarks **COMPLETE** | Stage 3C Ablation & 10k Screening **COMPLETE** | Novelty Audit **COMPLETE** | Manuscript Phases 1–4 **COMPLETE** | Revision Step 1 Zero-OpenMC Audit **COMPLETE** | Revision Step 2 (13 Targeted OpenMC Verification Runs) **COMPLETE**.
 
 ---
 
@@ -291,3 +291,40 @@ Executed `scripts/run_revision_step1_audit.py` on Colab CPU (`256.1 s`, zero new
 - **M8 — Noise Floor 95% CIs & Propagated EVR%:**
   - Pooled `1.1602%` pin noise floor: $\chi^2(\text{df}=87)$ CI `[1.0105%, 1.3624%]`, pin-bootstrap `[0.9792%, 1.3350%]`, pair-clustered bootstrap `[0.9515%, 1.3300%]` (inflation `1.1735×`, pair-clustered CI `[1.0166, 1.2860]`).
   - Propagated excess-variance reduction (pair-clustered 95% CI): CV Hybrid-Ridge `47.5% [40.0%, 58.1%]`, CV Hybrid-GBDT `45.1% [37.9%, 55.1%]`, Test A Hybrid-GBDT `26.1% [23.1%, 29.8%]`.
+
+---
+
+## 11. Revision Step 2: 13 Targeted OpenMC Verification Runs — M4 & M6 (COMPLETE)
+
+Executed `scripts/run_revision_step2_openmc.py` on Colab Pro 8-core High-RAM CPU (OpenMC 0.16.0, ENDF/B-VIII.0, identical Stage 2 settings: `20,000` particles/batch, `30` inactive, `100` active = `2M` active histories/run; `26M` new active histories, `2,014.8 s` / `33.6 min` OpenMC wall time, `155.0 s/run` mean). All 13 raw JSON checkpoints saved to `/content/drive/MyDrive/gd_shadowing/dataset/revision_step2/`, summary saved to `results/revision_step2_openmc_verify.json` (`44.5 KB`, SHA-256 verified):
+
+### 11.1 Part A (M4): 6 Nominal HFP 8% Gd ($N=16$) Screening Extremes & Top-End Verification
+
+| Run ID | Role | MC $k_\infty \pm 1\sigma$ | MC $\sum a_i$ | Phys Pin% | Hyb Pin% | MC $\Delta k_\infty$ (pcm) | Hyb $\Delta k_\infty$ (err) | MC $\Delta\rho$ (pcm) | Hyb $\Delta\rho$ (err) |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `V01_screen_top1_D4` | Rank #1 (Best $D_4$) | `1.20651 ± 65.3` | `0.11309` | 1.46% | **1.35%** | 20,128.2 | 20,233.5 (`+105.3`) | 11,850.5 | 11,922.9 (`+72.4`) |
+| `V02_screen_top2_D4` | Rank #2 ($D_4$) | `1.20760 ± 62.5` | `0.11321` | 1.48% | **1.43%** | 20,018.7 | 20,216.0 (`+197.2`) | 11,775.4 | 11,910.9 (`+135.5`) |
+| `V03_screen_top3_D4` | Rank #3 ($D_4$) | `1.20831 ± 59.3` | `0.11295` | 1.47% | **1.34%** | 19,947.9 | 20,206.8 (`+258.9`) | 11,726.8 | 11,904.6 (`+177.7`) |
+| `V04_screen_best_nonD4` | Best non-$D_4$ (unc.) | `1.21356 ± 64.5` | `0.10923` | 1.37% | **1.34%** | 19,422.6 | 19,508.2 (`+85.6`) | 11,368.6 | 11,426.8 (`+58.2`) |
+| `V05_screen_worst_D4` | Worst $D_4$ | `1.30174 ± 71.3` | `0.05987` | 3.36% | **2.59%** | 10,604.5 | 10,480.8 (`-123.7`) | 5,786.7 | 5,713.7 (`-73.0`) |
+| `V06_screen_worst_cluster` | Worst 4×4 corner | `1.33610 ± 64.3` | `0.04196` | 2.95% | **2.27%** | 7,168.9 | 7,432.0 (`+263.1`) | 3,811.3 | 3,959.0 (`+147.7`) |
+
+- **Pooled accuracy (6 layouts, 96 pins):** Hybrid-GBDT beats Pure Physics on **6/6 layouts** — pooled Pin RMS **`1.79%`** vs `2.17%`, $\Delta\rho$ RMS **`119.5 pcm`** (`186.6 pcm` $k_\infty$) vs `125.0 pcm` (`187.9 pcm`).
+- **Envelope validation (`V01 - V06`):** OpenMC truth $\Delta k_\infty$ spread **`12,959.3 pcm`** vs Hybrid-GBDT **`12,801.5 pcm`** (`-1.2%`); true reactivity $\Delta\rho$ spread **`8,039.2 pcm`** vs **`7,963.9 pcm`** (`-0.94%`).
+- **Exact ranking & top-end discrimination:** Exact `6/6` monotonic $k_\infty$ ordering (`V01 < V02 < V03 < V04 < V05 < V06`, $\rho(k_\infty) = 1.0000$; $\rho(W) = 0.9429$ Hybrid-GBDT vs `0.8286` Physics due to `V01`/`V02` $\sum a_i$ differing by only `-0.11%`, inside MC noise). Top-3 $D_4$ layouts (`V01`–`V03`) form a near-degenerate optimum plateau (`71–180 pcm`, `0.82–2.04σ`), while all three decisively beat the best unconstrained non-$D_4$ design (`V04`) by **`+525` to `+705 pcm`** (`+5.99σ` to `+7.68σ`; `V01 - V04` $\Delta\rho = +481.9\text{ pcm}$ MC vs `+496.1 pcm` Hybrid-GBDT).
+
+### 11.2 Part B (M6): Causal Fissile-$^{10}\text{B}$ Control & Non-Fissile 5.0 wt% $\text{B}_4\text{C}$ (7 Runs)
+
+Material parity verified to machine precision (`B10` rel diff `0.00e+00`, `U235` rel diff `0.00e+00`, `5 wt% / 2 wt% B10` ratio `2.5000`).
+
+| Regime | Runs | $f_{\text{epi}}$ | $(1-f_{\text{epi}})^2$ | $s_0$ | $\lambda \pm \text{SE}_{\text{GN}}$ | Eq. (18) $\lambda$ | Resid vs Eq. (18) | Fit Pin% | Exact-$a$ $w_2$ bias (pcm) | Exact-$a$ $w_1+w_2$ bias (pcm) |
+|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| **B1: Fissile $\text{UO}_2 + \text{matched }^{10}\text{B}$ (900 K)** | 4 | 0.2482 | 0.5652 | 0.004997 | **`0.6704 ± 0.0068`** | 0.6294 | **`+0.0410`** (`+1.6σ`) | **1.06%** | **`-79.6`** | `+531.8` |
+| **B11 ref: Non-fissile $\text{Al}_2\text{O}_3 + 2\text{ wt\% B}_4\text{C}$ (matched-4)** | 4 | 0.2269 | 0.5977 | 0.005825 | `0.4456 ± 0.0073` | 0.6490 | **`-0.2033`** (`-8.1σ`) | 1.39% | **`-1,217.4`** | `-544.5` |
+| **B11 ref: Non-fissile $\text{Al}_2\text{O}_3 + 2\text{ wt\% B}_4\text{C}$ (all-10)** | 10 | 0.2276 | 0.5966 | 0.005806 | `0.4369 ± 0.0054` | 0.6482 | `-0.2114` (`-8.4σ`) | 1.48% | `-907.5` | `-393.7` |
+| **B2: Non-fissile $\text{Al}_2\text{O}_3 + 5\text{ wt\% B}_4\text{C}$ (600 K)** | 3 | 0.3352 | 0.4420 | 0.008794 | `0.5287 ± 0.0078` | 0.5555 | `-0.0268` (`-1.1σ`) | 1.99% | **`-1,990.6`** | `-213.2` |
+| **B11 ref: Non-fissile $\text{Al}_2\text{O}_3 + 2\text{ wt\% B}_4\text{C}$ (matched-3)** | 3 | 0.2272 | 0.5971 | 0.005830 | `0.4464 ± 0.0072` | 0.6486 | `-0.2022` (`-8.1σ`) | 1.37% | `-1,590.7` | `-722.5` |
+
+- **Causal Proof (B1 vs B11 matched-4):** Keeping the **exact same $^{10}\text{B}$/$\text{B}_4\text{C}$ atom density** (`6.3936e-4 atom/b-cm`) and pellet radius while restoring the fissile 4.5 wt% $\text{UO}_2$ matrix causes $\lambda$ to jump by **`\Delta\lambda = +0.2248`** (`0.4456 -> 0.6704`, back onto the fissile Eq. (18) scaling band at `+0.0410` residual, `1.06%` fit RMS at the MC floor) and collapses the unfitted-$w_2$ $k_\infty$ bias by **`+1,137.8 pcm`** (`-1,217.4 -> -79.6 pcm`). This causally proves that `B11`'s breakdown arises from **local fission-source removal**, not $^{10}\text{B}$'s $1/v$ capture cross section.
+- **Loading Dependence of Non-Fissile $\text{B}_4\text{C}$ (B2: 5.0 wt% vs B11: 2.0 wt%):** Raising $\text{B}_4\text{C}$ loading `2.5×` deepens the unfitted-$w_2$ $k_\infty$ bias (`-1,590.7 -> -1,990.6 pcm`), raises $s_0$ by `+51%` (`0.00583 -> 0.00879`), hardens $f_{\text{epi}}$ (`0.227 -> 0.335`), and raises $\lambda$ from `0.446` to `0.529` (still well below fissile `0.670` and nominal `0.710`, reflecting the competition between a fixed per-pin fission-source hole and a stronger absorption sink).
+- **1-Shot Anchor Transfer (`n12_anchor`):** On `B1` (`fissile_B10`), Pure Physics achieves **`1.17%`** held-out Pin RMS (at the MC noise floor) vs `1.94%` Frozen Hybrid-GBDT; on `B2` (`5% B4C`, extreme $f_{\text{epi}} = 0.335$), Pure Physics achieves `2.31%` vs `3.28%` Frozen Hybrid-GBDT (confirming that once an unseen absorber has negligible residual structure or extreme black-rod spectral hardening far beyond the training range, 2-param Physics alone already operates near optimal accuracy).
