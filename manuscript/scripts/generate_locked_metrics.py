@@ -30,6 +30,7 @@ def main():
     s3c = load_json("stage3c_ablation_screening.json")
     r1 = load_json("revision_step1_audit.json")
     r2 = load_json("revision_step2_openmc_verify.json")
+    r4 = load_json("revision_step4_controls.json")
 
     lines = []
     add = lines.append
@@ -42,6 +43,7 @@ def main():
     add("- `results/stage3c_ablation_screening.json`")
     add("- `results/revision_step1_audit.json`")
     add("- `results/revision_step2_openmc_verify.json`")
+    add("- `results/revision_step4_controls.json`")
     add("")
     add("**Total Benchmark Scope:** `361` primary runs (`7` clean @ 4M active + `354` poisoned @ 2M active = `736M` active histories) + `13` targeted verification runs (`26M` active histories) = **`374` OpenMC runs (`762M` active histories)**.")
     add("")
@@ -746,6 +748,111 @@ def main():
         f"$\\Delta\\lambda = \\mathbf{{{cs['delta_lambda_fissile_minus_B11_matched4']:+.4f}}}$ (`> 22 sigma`) and "
         f"$\\Delta(w_2\\text{{ bias}}) = \\mathbf{{{cs['delta_k_w2_bias_fissile_vs_B11_matched4_pcm']:+.1f}\\text{{ pcm}}}}$ (`-1,217.4 -> -79.6 pcm`)."
     )
+    add("")
+
+    # ------------------------------------------------------------------
+    # SECTION 9: REVISION STEP 4 CONTROLS (N1-N6, M2 FD, m1 K0, m7 OOD)
+    # ------------------------------------------------------------------
+    add("## 9. Revision Step 4 Zero-OpenMC Controls (Reconciliation, 2D FD Diffusion, $K_0$, Fuel Displacement & OOD Breakdown)")
+    add("")
+    t1 = r4["task1_reconciliation_and_holm"]
+    add("### 9.1 Table 4 vs Table 5 Reconciliation (3-Seed Mean vs 3-Seed Ensemble Pin RMS%)")
+    add("")
+    add("| Model | CV Mean% | CV Ens% | Test A Mean% | Test A Ens% | Test A Clus Mean% | Test A Clus Ens% |")
+    add("|---|---:|---:|---:|---:|---:|---:|")
+    for mk, v in t1["table4_reconciled"].items():
+        cm = f"{v['cv_mean']['pin_rms_pct']:.3f}%" if v["cv_mean"] else "—"
+        ce = f"{v['cv_ens']['pin_rms_pct']:.3f}%" if v["cv_ens"] else "—"
+        tm = f"{v['test_a_mean']['pin_rms_pct']:.3f}%"
+        te = f"{v['test_a_ens']['pin_rms_pct']:.3f}%"
+        clm = f"{v['test_a_by_family_mean']['Clustered']['pin_rms_pct']:.3f}%" if v.get("test_a_by_family_mean") else "—"
+        cle = f"{v['test_a_by_family_ens']['Clustered']['pin_rms_pct']:.3f}%"
+        add(f"| `{mk}` | {cm} | {ce} | {tm} | {te} | {clm} | {cle} |")
+    add("")
+
+    add("### 9.2 Reconciled Table 5 Paired Cluster Bootstrap + Holm-Bonferroni Adjusted $p$-Values (17 Tests, 3-Seed Ensemble)")
+    add("")
+    add("| Split | Comparison | $\\Delta$ RMS (pp) | 95% Cluster CI (pp) | Perm. $p$ | Holm $p_{\\text{adj}}$ (17) | Layout Wins |")
+    add("|---|---|---:|---|---:|---:|---:|")
+    for row in t1["table5_paired_bootstrap_with_holm"]:
+        p_s = "< 1.0e-4" if row["hit_perm_floor"] else f"{row['perm_p_two_sided']:.4f}"
+        pa = f"{row['holm_bonferroni_p_all17']:.4f}"
+        add(
+            f"| `{row['split']}` | {row['comparison']} | {row['diff_a_minus_b_pp']:+.3f} | "
+            f"[{row['ci95_pp'][0]:+.3f}, {row['ci95_pp'][1]:+.3f}] | {p_s} | {pa} | "
+            f"{row['layout_wins_a_better']}/{row['n_layouts']} ({row['layout_win_rate_pct']:.1f}%) |"
+        )
+    add("")
+
+    add("### 9.3 Joint Layout + MC-Floor Bootstrap 95% CIs for Excess-Variance Reduction (EVR%)")
+    add("")
+    add("| Metric | Point EVR% | Floor-Only 95% CI | Joint Layout+Floor 95% CI |")
+    add("|---|---:|---|---|")
+    for k, v in t1["joint_evr_ci95"].items():
+        add(
+            f"| `{k}` | {v['point_pct']:.1f}% | "
+            f"[{v['floor_only_ci95_pct'][0]:.1f}%, {v['floor_only_ci95_pct'][1]:.1f}%] | "
+            f"[{v['joint_layout_plus_floor_ci95_pct'][0]:.1f}%, {v['joint_layout_plus_floor_ci95_pct'][1]:.1f}%] |"
+        )
+    add("")
+
+    n6 = t1["n6_exact_sum_a_bias_decomposition"]
+    add(f"### 9.4 Exact Test A $\\sum a_i$ Bias Decomposition ($\\bar{{W}} = {n6['W_true_mean']:.5f}$, $W_l \\in [{n6['W_true_min']:.4f}, {n6['W_true_max']:.4f}]$, Exact-$a$ Baseline `{n6['exact_a_unfitted_w2_bias_pcm']:+.2f} pcm`)")
+    add("")
+    add("| Model | Unweighted $\\bar\\delta$% | Weighted $\\delta_W$% | $-w_2\\bar W\\bar\\delta$ (pcm) | $-w_2\\mathrm{Cov}(W,\\delta)$ (pcm) | Exact $\\Delta k_{\\text{sum}}$ (pcm) | Total $k_\\infty$ Bias (pcm) |")
+    add("|---|---:|---:|---:|---:|---:|---:|")
+    for mk, mv in n6["models"].items():
+        add(
+            f"| `{mk}` | {mv['unweighted_mean_rel_sum_a_bias_pct']:+.3f}% | {mv['absorption_weighted_sum_a_bias_pct']:+.3f}% | "
+            f"{mv['dk_bias_from_unweighted_barW_bardelta_pcm']:+.1f} | {mv['dk_bias_from_cov_W_delta_pcm']:+.1f} | "
+            f"{mv['dk_bias_exact_from_dW_pcm']:+.1f} | {mv['total_k_bias_pcm']:+.1f} |"
+        )
+    add("")
+
+    t2 = r4["task2_2d_fd_diffusion_baseline"]
+    t3 = r4["task3_bessel_k0_kernel"]
+    add("### 9.5 2D Finite-Difference 2G Diffusion Baseline & 36-Image Bessel $K_0$ Empirical Kernel")
+    add("")
+    add("| Baseline | Params | Train/CV% | Test A All% | Sym% | Rand% | Clus% | Test A $k_\\infty$ (pcm) | Time/Layout (ms) | 10k Time (s) | Slowdown vs Green's (seq / batch) |")
+    add("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for k, lbl in [
+        ("fd_fixed_source_1solve", "2D FD 2G Fixed-Source (1-solve, 17x17)"),
+        ("fd_2g_eigenvalue_splu", "2D FD 2G $k$-Eigenvalue (SPLU, 17x17)"),
+    ]:
+        v = t2[k]
+        add(
+            f"| {lbl} | 2 | {v['train_pin_rms_pct']:.2f}% (train) | {v['test_a_all']['pin_rms_pct']:.2f}% | "
+            f"{v['test_a_by_family']['Symmetric']['pin_rms_pct']:.2f}% | {v['test_a_by_family']['Random']['pin_rms_pct']:.2f}% | "
+            f"{v['test_a_by_family']['Clustered']['pin_rms_pct']:.2f}% | {v['test_a_all']['k_rms_pcm']:.1f} | "
+            f"{v['ms_per_layout']:.3f} | {v['projected_10k_s']:.2f} | {v['slowdown_vs_greens_seq']:.1f}x / {v['slowdown_vs_greens_batched_0_0126ms']:.1f}x |"
+        )
+    add(
+        f"| Bessel $K_0(d/L_{{\\text{{eff}}}})+c_0$ (36-img, $L_{{\\text{{eff}}}}={t3['full_train_params']['L_eff_cm']:.3f}$ cm) | 4 | "
+        f"{t3['cv']['pin_rms_pct']:.2f}% (CV) | {t3['test_a_all']['pin_rms_pct']:.2f}% | "
+        f"{t3['test_a_by_family']['Symmetric']['pin_rms_pct']:.2f}% | {t3['test_a_by_family']['Random']['pin_rms_pct']:.2f}% | "
+        f"{t3['test_a_by_family']['Clustered']['pin_rms_pct']:.2f}% | {t3['test_a_all']['k_rms_pcm']:.1f} | — | — | — |"
+    )
+    add("")
+
+    t4 = r4["task4_fuel_displacement_estimate"]
+    add(f"### 9.6 Analytical 2G Flat-Mode Fuel-Displacement Estimate ($\\Sigma_{{a1}}/\\Sigma_{{r1}} = {t4['clean_lattice_fast_abs_fraction']:.4f}$, $f_{{\\text{{th,fuel}}}} = {t4['assumed_f_th_fuel']:.2f}$, $f_{{\\text{{fast,fuel}}}} = {t4['assumed_f_fast_fuel']:.2f}$)")
+    add("")
+    add("| Subset | Runs | Mean $N$ | $f_{\\text{disp}}$% | Obs. $w_2$ Bias (pcm) | Obs. $w_{1,2}$ Bias (pcm) | $\\Delta k_{0,\\text{disp}}$ (pcm) | $w_2$+Disp Bias (pcm) | $w_{1,2}$+Disp Bias (pcm) |")
+    add("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for sk in ["B11_all10", "B11_matched4", "B11_matched3", "B2_5wt_b4c_3runs", "B1_fissile_B10_4runs"]:
+        sv = t4[sk]
+        add(
+            f"| `{sk}` | {sv['n_runs']} | {sv['mean_N']:.1f} | {sv['mean_f_disp_pct']:.2f}% | "
+            f"{sv['observed_unfitted_w2_bias_pcm']:+.1f} | {sv['observed_unfitted_w12_bias_pcm']:+.1f} | "
+            f"{sv['analytical_dk0_disp_from_Vm_Vf_pcm']:+.1f} | {sv['corrected_w2_bias_after_disp_pcm']:+.1f} | "
+            f"{sv['corrected_w12_bias_after_disp_pcm']:+.1f} |"
+        )
+    add("")
+
+    t5 = r4["task5_ood_heldout_breakdown"]
+    add("### 9.7 OOD Held-Out Layout Composition (All 11 Block B Regimes, 99 Total Held-Out Runs)")
+    add("")
+    add(f"- **Identical per-regime held-out template (9 runs/regime, excluding the 12-pin anchor):** $N$ counts = `{t5['per_regime']['gd2pct']['held_n_counts']}` (pooled across 11 regimes: `{t5['pooled_held_n_counts']}`); families = 1 single-pin anchor ($N=1$), 1 touching-pair anchor ($N=2$), 2 symmetric ($N=8, 24$), 2 random ($N=12, 16$), 3 clustered ($N=8, 12, 24$).")
     add("")
 
     OUT_MD.parent.mkdir(parents=True, exist_ok=True)

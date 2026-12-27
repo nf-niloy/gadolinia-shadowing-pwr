@@ -6,6 +6,7 @@
 - `results/stage3c_ablation_screening.json`
 - `results/revision_step1_audit.json`
 - `results/revision_step2_openmc_verify.json`
+- `results/revision_step4_controls.json`
 
 **Total Benchmark Scope:** `361` primary runs (`7` clean @ 4M active + `354` poisoned @ 2M active = `736M` active histories) + `13` targeted verification runs (`26M` active histories) = **`374` OpenMC runs (`762M` active histories)**.
 
@@ -432,3 +433,81 @@ Every quantitative value in `manuscript/main.tex` must trace verbatim to a table
 | B2: Non-fissile $\text{Al}_2\text{O}_3$–5% $\text{B}_4\text{C}$ (600 K) | 3 | 0.3352 | 0.008794 | 0.5287 ± 0.0078 | -0.0268 | 1.99% | -1990.6 | 2.31% / 3.28% |
 
 - **Causal Effect (`B1 - B11` matched-4 at exact $^{10}\text{B}$ parity, rel. diff `0.00e+00`):** $\Delta\lambda = \mathbf{+0.2248}$ (`> 22 sigma`) and $\Delta(w_2\text{ bias}) = \mathbf{+1137.8\text{ pcm}}$ (`-1,217.4 -> -79.6 pcm`).
+
+## 9. Revision Step 4 Zero-OpenMC Controls (Reconciliation, 2D FD Diffusion, $K_0$, Fuel Displacement & OOD Breakdown)
+
+### 9.1 Table 4 vs Table 5 Reconciliation (3-Seed Mean vs 3-Seed Ensemble Pin RMS%)
+
+| Model | CV Mean% | CV Ens% | Test A Mean% | Test A Ens% | Test A Clus Mean% | Test A Clus Ens% |
+|---|---:|---:|---:|---:|---:|---:|
+| `M1_Physics` | 1.915% | 1.915% | 2.176% | 2.176% | — | 2.887% |
+| `M4_Pure_GP` | — | — | 7.419% | 7.419% | — | 11.104% |
+| `M5a_Hybrid_Ridge` | 1.601% | 1.601% | 2.030% | 2.030% | — | 2.542% |
+| `M2a_Pure_GBDT` | 2.836% | 2.806% | 6.620% | 6.575% | 10.442% | 10.388% |
+| `M2b_Pure_MLP` | — | — | 9.667% | 9.332% | 15.290% | 14.968% |
+| `M3_Pure_GNN` | — | — | 7.836% | 5.910% | 10.269% | 8.674% |
+| `M5b_Hybrid_GBDT` | 1.620% | 1.619% | 1.964% | 1.963% | 2.534% | 2.532% |
+| `M5c_Hybrid_GNN` | 1.748% | 1.678% | 2.366% | 2.174% | 3.337% | 3.081% |
+| `C2_Direct_GBDT` | 1.685% | 1.679% | 2.987% | 2.982% | 4.577% | 4.570% |
+
+### 9.2 Reconciled Table 5 Paired Cluster Bootstrap + Holm-Bonferroni Adjusted $p$-Values (17 Tests, 3-Seed Ensemble)
+
+| Split | Comparison | $\Delta$ RMS (pp) | 95% Cluster CI (pp) | Perm. $p$ | Holm $p_{\text{adj}}$ (17) | Layout Wins |
+|---|---|---:|---|---:|---:|---:|
+| `cv_5fold_200` | Hybrid-GBDT - Pure Physics | -0.296 | [-0.369, -0.221] | < 1.0e-4 | 0.0017 | 136/200 (68.0%) |
+| `cv_5fold_200` | Hybrid-Ridge - Pure Physics | -0.314 | [-0.403, -0.225] | < 1.0e-4 | 0.0017 | 120/200 (60.0%) |
+| `cv_5fold_200` | Hybrid-GBDT - Hybrid-GNN | -0.059 | [-0.129, +0.009] | 0.1086 | 0.4344 | 117/200 (58.5%) |
+| `cv_5fold_200` | Hybrid-GBDT - Control C2 | -0.060 | [-0.112, -0.011] | 0.0214 | 0.1498 | 108/200 (54.0%) |
+| `test_a_all_36` | Hybrid-GBDT - Pure Physics | -0.214 | [-0.349, -0.060] | 0.0088 | 0.0704 | 27/36 (75.0%) |
+| `test_a_all_36` | Hybrid-Ridge - Pure Physics | -0.146 | [-0.340, +0.079] | 0.1991 | 0.5582 | 22/36 (61.1%) |
+| `test_a_all_36` | Hybrid-GBDT - Hybrid-GNN | -0.211 | [-0.390, -0.045] | 0.0274 | 0.1644 | 21/36 (58.3%) |
+| `test_a_all_36` | Hybrid-GBDT - Control C2 | -1.019 | [-1.605, -0.411] | < 1.0e-4 | 0.0017 | 31/36 (86.1%) |
+| `test_a_clus_12` | Hybrid-GBDT - Pure Physics | -0.354 | [-0.646, -0.018] | 0.0564 | 0.2820 | 9/12 (75.0%) |
+| `test_a_clus_12` | Hybrid-Ridge - Pure Physics | -0.345 | [-0.752, +0.146] | 0.1861 | 0.5582 | 10/12 (83.3%) |
+| `test_a_clus_12` | Hybrid-GBDT - Hybrid-GNN | -0.548 | [-0.847, -0.297] | 0.0011 | 0.0110 | 11/12 (91.7%) |
+| `test_a_clus_12` | Hybrid-GBDT - Control C2 | -2.038 | [-2.908, -1.039] | 0.0007 | 0.0077 | 12/12 (100.0%) |
+| `ood_all11_macro_99` | Hybrid-GBDT - Pure Physics | -0.241 | [-0.371, -0.117] | 0.0013 | 0.0117 | 60/99 (60.6%) |
+| `ood_all11_macro_99` | Hybrid-Ridge - Pure Physics | -0.065 | [-0.274, +0.092] | 0.5541 | 0.5582 | 51/99 (51.5%) |
+| `ood_all11_macro_99` | Hybrid-GBDT - Hybrid-GNN | -0.453 | [-0.597, -0.249] | < 1.0e-4 | 0.0017 | 74/99 (74.7%) |
+| `ood_all11_macro_99` | Hybrid-GBDT - Control C2 (frozen) | -2.980 | [-4.050, -1.942] | < 1.0e-4 | 0.0017 | 69/99 (69.7%) |
+| `ood_all11_macro_99` | Hybrid-GBDT - Control C2 (+1p scale) | -1.678 | [-2.565, -0.688] | < 1.0e-4 | 0.0017 | 72/99 (72.7%) |
+
+### 9.3 Joint Layout + MC-Floor Bootstrap 95% CIs for Excess-Variance Reduction (EVR%)
+
+| Metric | Point EVR% | Floor-Only 95% CI | Joint Layout+Floor 95% CI |
+|---|---:|---|---|
+| `cv_hybrid_gbdt` | 45.1% | [38.0%, 55.3%] | [35.9%, 57.0%] |
+| `cv_hybrid_ridge` | 47.5% | [40.0%, 58.3%] | [36.9%, 60.2%] |
+| `test_a_hybrid_gbdt` | 26.1% | [23.1%, 29.9%] | [8.9%, 39.7%] |
+| `test_a_hybrid_ridge` | 18.1% | [16.0%, 20.7%] | [-11.1%, 36.3%] |
+
+### 9.4 Exact Test A $\sum a_i$ Bias Decomposition ($\bar{W} = 0.10473$, $W_l \in [0.0422, 0.1561]$, Exact-$a$ Baseline `-168.23 pcm`)
+
+| Model | Unweighted $\bar\delta$% | Weighted $\delta_W$% | $-w_2\bar W\bar\delta$ (pcm) | $-w_2\mathrm{Cov}(W,\delta)$ (pcm) | Exact $\Delta k_{\text{sum}}$ (pcm) | Total $k_\infty$ Bias (pcm) |
+|---|---:|---:|---:|---:|---:|---:|
+| `M1_Physics` | +0.060% | +0.207% | -11.2 | -27.4 | -38.6 | -206.8 |
+| `M5a_Hybrid_Ridge` | +0.814% | +0.827% | -151.4 | -2.4 | -153.8 | -322.1 |
+| `M5b_Hybrid_GBDT` | +0.550% | +0.571% | -102.4 | -3.9 | -106.3 | -274.5 |
+| `M5c_Hybrid_GNN` | -0.427% | -0.289% | +79.5 | -25.6 | +53.9 | -114.3 |
+
+### 9.5 2D Finite-Difference 2G Diffusion Baseline & 36-Image Bessel $K_0$ Empirical Kernel
+
+| Baseline | Params | Train/CV% | Test A All% | Sym% | Rand% | Clus% | Test A $k_\infty$ (pcm) | Time/Layout (ms) | 10k Time (s) | Slowdown vs Green's (seq / batch) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2D FD 2G Fixed-Source (1-solve, 17x17) | 2 | 3.20% (train) | 5.67% | 2.87% | 4.12% | 8.43% | 537.1 | 1.484 | 14.84 | 80.2x / 117.8x |
+| 2D FD 2G $k$-Eigenvalue (SPLU, 17x17) | 2 | 4.47% (train) | 10.70% | 12.75% | 11.33% | 7.25% | 2302.4 | 2.339 | 23.39 | 126.3x / 185.7x |
+| Bessel $K_0(d/L_{\text{eff}})+c_0$ (36-img, $L_{\text{eff}}=2.452$ cm) | 4 | 2.29% (CV) | 3.36% | 1.74% | 2.92% | 4.72% | 371.9 | — | — | — |
+
+### 9.6 Analytical 2G Flat-Mode Fuel-Displacement Estimate ($\Sigma_{a1}/\Sigma_{r1} = 0.3867$, $f_{\text{th,fuel}} = 0.88$, $f_{\text{fast,fuel}} = 0.96$)
+
+| Subset | Runs | Mean $N$ | $f_{\text{disp}}$% | Obs. $w_2$ Bias (pcm) | Obs. $w_{1,2}$ Bias (pcm) | $\Delta k_{0,\text{disp}}$ (pcm) | $w_2$+Disp Bias (pcm) | $w_{1,2}$+Disp Bias (pcm) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `B11_all10` | 10 | 11.9 | 4.56% | -907.5 | -393.7 | +305.9 | -512.4 | -24.8 |
+| `B11_matched4` | 4 | 15.5 | 5.96% | -1217.4 | -544.5 | +388.6 | -679.9 | -50.3 |
+| `B11_matched3` | 3 | 20.0 | 7.69% | -1590.7 | -722.5 | +499.6 | -893.1 | -82.7 |
+| `B2_5wt_b4c_3runs` | 3 | 20.0 | 7.58% | -1990.7 | -213.3 | +493.3 | -1228.1 | +433.1 |
+| `B1_fissile_B10_4runs` | 4 | 15.5 | 5.87% | -79.5 | +532.0 | +383.7 | +425.7 | +998.3 |
+
+### 9.7 OOD Held-Out Layout Composition (All 11 Block B Regimes, 99 Total Held-Out Runs)
+
+- **Identical per-regime held-out template (9 runs/regime, excluding the 12-pin anchor):** $N$ counts = `{'1': 1, '2': 1, '8': 2, '12': 2, '16': 1, '24': 2}` (pooled across 11 regimes: `{'1': 11, '2': 11, '8': 22, '12': 22, '16': 11, '24': 22}`); families = 1 single-pin anchor ($N=1$), 1 touching-pair anchor ($N=2$), 2 symmetric ($N=8, 24$), 2 random ($N=12, 16$), 3 clustered ($N=8, 12, 24$).
